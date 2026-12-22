@@ -3,7 +3,7 @@ title: $:/plugins/mblackman/media-importer/widget-media-importer-ui.ts
 type: application/javascript
 module-type: widget
 
-Media Importer UI Widget, Focus-Safe Stage Editor Widget & Cover Dropzone Widget
+Media Importer UI Widget, P2 Split-Pane Inspector, Focus-Safe Stage Editor & Cover Dropzone
 \*/
 
 import { widget as Widget } from '$:/core/modules/widgets/widget.js';
@@ -32,6 +32,45 @@ const text = (string_: string): IParseTreeNode => ({
   type: 'text',
   text: string_,
 });
+
+const SEARCH_PREFIX_MAP: Record<string, string> = {
+  book: 'Book',
+  books: 'Book',
+  comic: 'Comic',
+  comics: 'Comic',
+  game: 'Game',
+  games: 'Game',
+  manga: 'Manga',
+  movie: 'Movie',
+  movies: 'Movie',
+  film: 'Movie',
+  music: 'Music',
+  album: 'Music',
+  tv: 'TV Show',
+  show: 'TV Show',
+  series: 'TV Show',
+};
+
+function parseSearchPrefix(rawInput: string): {
+  matchedType: string | null;
+  query: string;
+} {
+  const trimmed = (rawInput || '').trim();
+  const match = trimmed.match(/^([a-zA-Z]+):\s*(.*)$/);
+  if (!match) return { matchedType: null, query: trimmed };
+  const key = match[1].toLowerCase();
+  const mapped = SEARCH_PREFIX_MAP[key];
+  if (!mapped) return { matchedType: null, query: trimmed };
+  return { matchedType: mapped, query: (match[2] || '').trim() };
+}
+
+function cleanWikiList(raw: string | undefined): string {
+  if (!raw) return '';
+  return ($tw.utils.parseStringArray(raw) || [])
+    .map((s: string) => s.replace(/_/g, ' '))
+    .filter(Boolean)
+    .join(', ');
+}
 
 function findExistingMediaTiddler(
   wiki: any,
@@ -75,6 +114,11 @@ class MediaImporterStageEditorWidget extends Widget {
     const defaultStatus = this.getAttribute('defaultStatus', 'Backlog');
     const defaultCover = this.getAttribute('defaultCover', '');
     const type = this.getAttribute('type', 'Book');
+    const submitLabel = this.getAttribute(
+      'submitLabel',
+      'Import with Overrides',
+    );
+    const showReset = this.getAttribute('showReset', 'no') === 'yes';
     const statusOptions = this.wiki.filterTiddlers(
       '[enlist{$:/plugins/mblackman/media-importer/data/statuses}]',
     );
@@ -89,6 +133,28 @@ class MediaImporterStageEditorWidget extends Widget {
         } as any,
       },
     };
+
+    const footerButtons: IParseTreeNode[] = [];
+    if (showReset) {
+      footerButtons.push({
+        type: 'button',
+        attributes: {
+          class: { type: 'string', value: 'mi-btn mi-btn-sm' },
+          message: { type: 'string', value: 'ui-reset-stage-item' },
+          param: { type: 'string', value: targetTitle },
+        },
+        children: [text('Reset Overrides')],
+      });
+    }
+    footerButtons.push({
+      type: 'button',
+      attributes: {
+        class: { type: 'string', value: 'mi-btn mi-btn-primary mi-btn-sm' },
+        message: { type: 'string', value: `tm-fetch-${type}` },
+        param: { type: 'string', value: targetTitle },
+      },
+      children: [text(submitLabel)],
+    });
 
     const drawer = h('div', { class: 'mi-inline-stage-drawer' }, [
       h('div', { class: 'mi-stage-preview-line' }, [
@@ -208,17 +274,7 @@ class MediaImporterStageEditorWidget extends Widget {
           },
         ]),
       ]),
-      h('div', { class: 'mi-stage-footer-actions' }, [
-        {
-          type: 'button',
-          attributes: {
-            class: { type: 'string', value: 'mi-btn mi-btn-primary mi-btn-sm' },
-            message: { type: 'string', value: `tm-fetch-${type}` },
-            param: { type: 'string', value: targetTitle },
-          },
-          children: [text('Import with Overrides')],
-        },
-      ]),
+      h('div', { class: 'mi-stage-footer-actions' }, footerButtons),
     ]);
 
     this.makeChildWidgets([drawer]);
@@ -234,10 +290,473 @@ class MediaImporterStageEditorWidget extends Widget {
   }
 }
 
+class MediaImporterInspectorWidget extends Widget {
+  execute() {
+    this.computeAttributes();
+    const type = this.getAttribute('type', '');
+    const providerName = this.getAttribute('providerName', type);
+    const aspect = this.getAttribute('aspect', 'poster');
+    const resultTag = this.getAttribute('resultTag', '');
+    const imageField = this.getAttribute('imageField', 'draft_image');
+
+    const selectedTitle = (
+      this.wiki.getTiddlerText('$:/temp/media-importer/selected-result', '') ||
+      ''
+    ).trim();
+    const selectedTiddler = selectedTitle
+      ? this.wiki.getTiddler(selectedTitle)
+      : null;
+    const isRelevantSelection = Boolean(
+      selectedTiddler && (!resultTag || selectedTiddler.hasTag(resultTag)),
+    );
+
+    if (!isRelevantSelection || !selectedTiddler) {
+      const results = this.wiki.filterTiddlers(`[tag[${resultTag}]]`);
+      if (results.length === 0) {
+        this.makeChildWidgets([]);
+        return;
+      }
+      const emptyPane = h(
+        'aside',
+        {
+          class: 'mi-card mi-inspector-pane mi-inspector-empty',
+          'aria-label': 'Live Tiddler Inspector',
+        },
+        [
+          h('div', { class: 'mi-inspector-empty-title' }, [
+            text('Live Tiddler Inspector'),
+          ]),
+          h('p', { class: 'mi-inspector-empty-body' }, [
+            text(
+              'Click Inspect on any result to preview full metadata, customize title/tags/notes, or compare differences before importing.',
+            ),
+          ]),
+        ],
+      );
+      this.makeChildWidgets([emptyPane]);
+      return;
+    }
+
+    const namingPattern = (
+      this.wiki.getTiddlerText(
+        '$:/state/mblackman/media-importer/staging/naming',
+        'title-year',
+      ) || 'title-year'
+    ).trim();
+    const defaultStatus = (
+      this.wiki.getTiddlerText(
+        '$:/state/mblackman/media-importer/staging/status',
+        'Backlog',
+      ) || 'Backlog'
+    ).trim();
+
+    const draftTitle = String(selectedTiddler.fields['draft_title'] || '');
+    const draftYear = String(selectedTiddler.fields['draft_year'] || '');
+    const draftId = String(
+      selectedTiddler.fields['draft_numeric_id'] ||
+        selectedTiddler.fields['draft_id'] ||
+        '',
+    );
+    const stagedTitle = (
+      this.wiki.getTiddlerText(
+        `$:/temp/media-importer/stage/${selectedTitle}/title`,
+        '',
+      ) || ''
+    ).trim();
+    const stagedCoverUri = (
+      this.wiki.getTiddlerText(
+        `$:/temp/media-importer/stage/${selectedTitle}/cover-uri`,
+        '',
+      ) || ''
+    ).trim();
+    const defaultExpectedTitle =
+      namingPattern === 'title-only' || !draftYear || draftYear === '0000'
+        ? draftTitle
+        : `${draftTitle} (${draftYear})`;
+    const resolvedTitle =
+      String(selectedTiddler.fields['imported_title'] || '').trim() ||
+      stagedTitle ||
+      defaultExpectedTitle;
+
+    const existingTiddler = findExistingMediaTiddler(
+      this.wiki,
+      type,
+      draftId,
+      resolvedTitle,
+      `${draftTitle} (${draftYear})`,
+    );
+    const isAlreadyImported = Boolean(existingTiddler);
+    const actualImportedTitle = isAlreadyImported
+      ? existingTiddler.fields.title
+      : resolvedTitle;
+
+    // Read cached preview tiddler if loaded
+    const previewTiddler = this.wiki.getTiddler(
+      `$:/temp/media-importer/preview/${selectedTitle}`,
+    );
+    const previewStatus = String(previewTiddler?.fields?.status || '');
+    let previewData: Record<string, any> | null = null;
+    if (previewStatus === 'ready' && previewTiddler?.fields?.text) {
+      try {
+        previewData = JSON.parse(String(previewTiddler.fields.text));
+      } catch {
+        previewData = null;
+      }
+    }
+
+    const coverUrl =
+      stagedCoverUri ||
+      String(previewData?.image || selectedTiddler.fields[imageField] || '');
+    const creatorLine = cleanWikiList(
+      String(
+        previewData?.director ||
+          previewData?.author ||
+          previewData?.artist ||
+          previewData?.creator ||
+          previewData?.developers ||
+          previewData?.publisher ||
+          selectedTiddler.fields['draft_author'] ||
+          selectedTiddler.fields['draft_artist'] ||
+          selectedTiddler.fields['draft_publisher'] ||
+          '',
+      ),
+    );
+    const genresLine = cleanWikiList(
+      String(
+        previewData?.genres || selectedTiddler.fields['draft_genres'] || '',
+      ),
+    );
+    const ratingVal = String(
+      previewData?.onlineRating || selectedTiddler.fields['draft_rating'] || '',
+    );
+    const plotVal = String(
+      previewData?.plot || selectedTiddler.fields['draft_overview'] || '',
+    );
+
+    const metaBits: string[] = [];
+    if (draftYear && draftYear !== '0000') metaBits.push(draftYear);
+    if (ratingVal && ratingVal !== '0' && ratingVal !== '0.0')
+      metaBits.push(`★ ${ratingVal}/5`);
+    if (previewData?.runtime && previewData.runtime !== 'unknown')
+      metaBits.push(`${previewData.runtime} min`);
+    if (previewData?.pages && previewData.pages !== 'unknown')
+      metaBits.push(`${previewData.pages} pp`);
+    if (previewData?.tracks && previewData.tracks !== 'unknown')
+      metaBits.push(`${previewData.tracks} tracks`);
+    if (previewData?.seasons && previewData.seasons !== 'unknown')
+      metaBits.push(`${previewData.seasons} seasons`);
+    if (previewData?.volumes && previewData.volumes !== 'unknown')
+      metaBits.push(`${previewData.volumes} vols`);
+    if (
+      previewData?.count_of_issues &&
+      previewData.count_of_issues !== 'unknown'
+    )
+      metaBits.push(`${previewData.count_of_issues} issues`);
+    if (selectedTiddler.fields['draft_release_type'])
+      metaBits.push(String(selectedTiddler.fields['draft_release_type']));
+
+    const paneChildren: IParseTreeNode[] = [
+      h('div', { class: 'mi-inspector-topbar' }, [
+        {
+          type: 'button',
+          attributes: {
+            class: {
+              type: 'string',
+              value: 'mi-btn mi-btn-sm mi-inspector-back-btn',
+            },
+            message: { type: 'string', value: 'ui-clear-selection' },
+          },
+          children: [text('← Back to Results')],
+        },
+        h('span', { class: 'mi-sublabel' }, [
+          text(
+            isAlreadyImported
+              ? 'Library Match & Diff'
+              : `Live Preview · ${providerName}`,
+          ),
+        ]),
+        {
+          type: 'button',
+          attributes: {
+            class: {
+              type: 'string',
+              value: 'tc-btn-invisible mi-banner-dismiss-btn',
+            },
+            tooltip: { type: 'string', value: 'Close inspector' },
+            'aria-label': { type: 'string', value: 'Close inspector' },
+            message: { type: 'string', value: 'ui-clear-selection' },
+          },
+          children: [text('×')],
+        },
+      ]),
+      h('div', { class: 'mi-inspector-hero' }, [
+        h(
+          'div',
+          { class: 'mi-inspector-cover', 'data-aspect': aspect },
+          coverUrl
+            ? [
+                h('img', {
+                  src: coverUrl,
+                  class: 'mi-search-result-img',
+                  alt: draftTitle,
+                  onerror:
+                    "this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='flex';",
+                }),
+                h(
+                  'div',
+                  {
+                    class:
+                      'mi-search-result-placeholder mi-search-result-placeholder-fallback',
+                  },
+                  [text(type)],
+                ),
+              ]
+            : [
+                h('div', { class: 'mi-search-result-placeholder' }, [
+                  text(type),
+                ]),
+              ],
+        ),
+        h('div', { class: 'mi-inspector-hero-meta' }, [
+          h('h3', { class: 'mi-inspector-title' }, [
+            text(isAlreadyImported ? actualImportedTitle : draftTitle),
+          ]),
+          creatorLine
+            ? h('div', { class: 'mi-inspector-creator' }, [text(creatorLine)])
+            : text(''),
+          metaBits.length > 0
+            ? h('div', { class: 'mi-inspector-stats mi-num' }, [
+                text(metaBits.join(' · ')),
+              ])
+            : text(''),
+          genresLine
+            ? h('div', { class: 'mi-inspector-genres' }, [text(genresLine)])
+            : text(''),
+        ]),
+      ]),
+    ];
+
+    // MusicBrainz explicit preview fetch button (avoids 1 req/sec rate stalls while browsing)
+    if (type === 'Music' && previewStatus !== 'ready') {
+      paneChildren.push(
+        h('div', { class: 'mi-inspector-fetch-bar' }, [
+          previewStatus === 'loading'
+            ? h('span', { class: 'mi-sublabel', role: 'status' }, [
+                text('Loading tracklist & release details from MusicBrainz...'),
+              ])
+            : {
+                type: 'button',
+                attributes: {
+                  class: { type: 'string', value: 'mi-btn mi-btn-sm' },
+                  message: { type: 'string', value: 'tm-preview-media' },
+                  param: { type: 'string', value: selectedTitle },
+                },
+                children: [text('Load Tracklist & Full Details')],
+              },
+        ]),
+      );
+    } else if (previewStatus === 'loading') {
+      paneChildren.push(
+        h('div', { class: 'mi-inspector-loading', role: 'status' }, [
+          h('span', { class: 'mi-spinner', 'aria-hidden': 'true' }, []),
+          h('span', {}, [
+            text(`Fetching full metadata from ${providerName}...`),
+          ]),
+        ]),
+      );
+    }
+
+    if (plotVal) {
+      paneChildren.push(
+        h('div', { class: 'mi-inspector-plot' }, [
+          text(plotVal.length > 360 ? plotVal.slice(0, 357) + '...' : plotVal),
+        ]),
+      );
+    }
+
+    if (isAlreadyImported && existingTiddler) {
+      const existingStatus = String(existingTiddler.fields.status || 'Backlog');
+      const existingHasImage = Boolean(
+        String(existingTiddler.fields.image || '').trim(),
+      );
+      const existingHasPlot = Boolean(
+        String(
+          existingTiddler.fields.plot ||
+            existingTiddler.fields.description ||
+            '',
+        ).trim(),
+      );
+
+      paneChildren.push(
+        h('div', { class: 'mi-inspector-diff' }, [
+          h('div', { class: 'mi-inspector-diff-header' }, [
+            h('span', { class: 'mi-imported-pill' }, [
+              text(`✓ In Library · ${existingStatus}`),
+            ]),
+            {
+              type: 'link',
+              attributes: {
+                to: { type: 'string', value: actualImportedTitle },
+                class: {
+                  type: 'string',
+                  value: 'mi-btn mi-btn-primary mi-btn-sm',
+                },
+              },
+              children: [text('↗ Open Tiddler')],
+            },
+          ]),
+          h('div', { class: 'mi-inspector-diff-summary' }, [
+            h('div', { class: 'mi-inspector-diff-row' }, [
+              h('span', { class: 'mi-sublabel' }, [text('Existing Cover')]),
+              h('span', {}, [
+                text(
+                  existingHasImage
+                    ? 'Present (protected by default)'
+                    : 'None (will fill from source)',
+                ),
+              ]),
+            ]),
+            h('div', { class: 'mi-inspector-diff-row' }, [
+              h('span', { class: 'mi-sublabel' }, [text('Existing Plot')]),
+              h('span', {}, [
+                text(
+                  existingHasPlot
+                    ? 'Present (protected by default)'
+                    : 'Empty (will fill from source)',
+                ),
+              ]),
+            ]),
+          ]),
+          h('div', { class: 'mi-inspector-diff-checks' }, [
+            h('label', { class: 'mi-checkbox-label' }, [
+              {
+                type: 'checkbox',
+                attributes: {
+                  tiddler: {
+                    type: 'string',
+                    value: '$:/temp/media-importer/diff-overwrite-image',
+                  },
+                  field: { type: 'string', value: 'text' },
+                  checked: { type: 'string', value: 'yes' },
+                  unchecked: { type: 'string', value: 'no' },
+                  default: { type: 'string', value: 'no' },
+                },
+                children: [],
+              },
+              h('span', {}, [text('Replace custom cover image')]),
+            ]),
+            h('label', { class: 'mi-checkbox-label' }, [
+              {
+                type: 'checkbox',
+                attributes: {
+                  tiddler: {
+                    type: 'string',
+                    value: '$:/temp/media-importer/diff-overwrite-plot',
+                  },
+                  field: { type: 'string', value: 'text' },
+                  checked: { type: 'string', value: 'yes' },
+                  unchecked: { type: 'string', value: 'no' },
+                  default: { type: 'string', value: 'no' },
+                },
+                children: [],
+              },
+              h('span', {}, [text('Replace existing plot / synopsis')]),
+            ]),
+          ]),
+          h('div', { class: 'mi-stage-footer-actions' }, [
+            {
+              type: 'button',
+              attributes: {
+                class: {
+                  type: 'string',
+                  value: 'mi-btn mi-btn-primary mi-btn-sm',
+                },
+                message: { type: 'string', value: 'tm-refresh-media' },
+                param: { type: 'string', value: actualImportedTitle },
+              },
+              children: [text('↻ Apply Metadata Refresh')],
+            },
+          ]),
+        ]),
+      );
+    } else {
+      paneChildren.push({
+        type: 'MediaImporterStageEditor',
+        attributes: {
+          targetTitle: { type: 'string', value: selectedTitle },
+          defaultTitle: { type: 'string', value: defaultExpectedTitle },
+          defaultStatus: { type: 'string', value: defaultStatus },
+          defaultCover: { type: 'string', value: coverUrl },
+          type: { type: 'string', value: type },
+          submitLabel: { type: 'string', value: '+ Import to Library' },
+          showReset: { type: 'string', value: 'yes' },
+        },
+        children: [],
+      });
+    }
+
+    const pane = h(
+      'aside',
+      {
+        class: 'mi-card mi-inspector-pane',
+        'aria-label': 'Live Tiddler Inspector',
+      },
+      paneChildren,
+    );
+    this.makeChildWidgets([pane]);
+  }
+
+  refresh(changedTiddlers: IChangedTiddlers) {
+    const changedAttributes = this.computeAttributes();
+    if (Object.keys(changedAttributes).length > 0) {
+      this.refreshSelf();
+      return true;
+    }
+
+    const type = this.getAttribute('type', '');
+    const resultTag = this.getAttribute('resultTag', '');
+    const selectedTitle = (
+      this.wiki.getTiddlerText('$:/temp/media-importer/selected-result', '') ||
+      ''
+    ).trim();
+
+    if (
+      changedTiddlers['$:/temp/media-importer/selected-result'] ||
+      changedTiddlers[`$:/state/${type}-search`] ||
+      (selectedTitle &&
+        changedTiddlers[`$:/temp/media-importer/preview/${selectedTitle}`]) ||
+      changedTiddlers['$:/state/mblackman/media-importer/staging/naming'] ||
+      changedTiddlers['$:/state/mblackman/media-importer/staging/status']
+    ) {
+      this.refreshSelf();
+      return true;
+    }
+
+    // Never refreshSelf on isolated stage edits so inputs preserve focus
+    const mediaOrResultChanged = Object.keys(changedTiddlers).some(t => {
+      if (t.startsWith('$:/temp/media-importer/stage/')) return false;
+      const tid = this.wiki.getTiddler(t);
+      if (!tid) return changedTiddlers[t]?.deleted && t === selectedTitle;
+      return (
+        tid.hasTag('$:/tags/media-importer/Media') ||
+        (resultTag && tid.hasTag(resultTag))
+      );
+    });
+
+    if (mediaOrResultChanged) {
+      this.refreshSelf();
+      return true;
+    }
+
+    return this.refreshChildren(changedTiddlers);
+  }
+}
+
 class MediaImporterResultsWidget extends Widget {
   execute() {
     this.computeAttributes();
     const type = this.getAttribute('type', '');
+    const mode = this.getAttribute('mode', 'studio');
     const providerName = this.getAttribute('providerName', type);
     const apiKeyTiddler = this.getAttribute('apiKeyTiddler', '');
     const aspect = this.getAttribute('aspect', 'poster');
@@ -265,6 +784,10 @@ class MediaImporterResultsWidget extends Widget {
         '$:/state/mblackman/media-importer/staging/status',
         'Backlog',
       ) || 'Backlog'
+    ).trim();
+    const selectedResultTitle = (
+      this.wiki.getTiddlerText('$:/temp/media-importer/selected-result', '') ||
+      ''
     ).trim();
 
     const searchState = this.wiki.getTiddlerText(searchStateTitle, '');
@@ -514,7 +1037,6 @@ class MediaImporterResultsWidget extends Widget {
         ]),
       );
     } else if (results.length > 0) {
-      // Pre-compute duplicate status for all rows
       const rowMeta = results.map(title => {
         const tiddler = this.wiki.getTiddler(title);
         const draftTitle = String(tiddler?.fields['draft_title'] || '');
@@ -569,10 +1091,10 @@ class MediaImporterResultsWidget extends Widget {
       const selectableRows = rowMeta.filter(r => !r.isAlreadyImported);
       const selectedRows = selectableRows.filter(r => r.isSelected);
       const isBatchMode =
-        this.wiki.getTiddlerText(batchModeTitle, 'no') === 'yes' ||
-        selectedRows.length > 0;
+        mode !== 'modal' &&
+        (this.wiki.getTiddlerText(batchModeTitle, 'no') === 'yes' ||
+          selectedRows.length > 0);
 
-      // Batch & results summary bar
       const summaryLabel = totalResultsText
         ? `Showing ${results.length} of ${totalResultsText} results (Page ${searchPage})`
         : `Showing ${results.length} results (Page ${searchPage})`;
@@ -616,43 +1138,47 @@ class MediaImporterResultsWidget extends Widget {
       }
 
       const batchBarRight: IParseTreeNode[] = [];
-      if (selectedRows.length > 0) {
-        batchBarRight.push(
-          {
+      if (mode !== 'modal') {
+        if (selectedRows.length > 0) {
+          batchBarRight.push(
+            {
+              type: 'button',
+              attributes: {
+                class: {
+                  type: 'string',
+                  value: 'mi-btn mi-btn-primary mi-btn-sm',
+                },
+                message: { type: 'string', value: 'tm-batch-fetch-media' },
+                param: { type: 'string', value: type },
+              },
+              children: [text(`Import Selected (${selectedRows.length})`)],
+            },
+            {
+              type: 'button',
+              attributes: {
+                class: { type: 'string', value: 'mi-btn mi-btn-sm' },
+                message: { type: 'string', value: 'ui-clear-batch' },
+              },
+              children: [text('Cancel Batch')],
+            },
+          );
+        } else if (selectableRows.length > 0) {
+          batchBarRight.push({
             type: 'button',
             attributes: {
               class: {
                 type: 'string',
-                value: 'mi-btn mi-btn-primary mi-btn-sm',
+                value: isBatchMode
+                  ? 'mi-btn mi-btn-active-subtle mi-btn-sm'
+                  : 'mi-btn mi-btn-sm',
               },
-              message: { type: 'string', value: 'tm-batch-fetch-media' },
-              param: { type: 'string', value: type },
+              message: { type: 'string', value: 'ui-toggle-batch-mode' },
             },
-            children: [text(`Import Selected (${selectedRows.length})`)],
-          },
-          {
-            type: 'button',
-            attributes: {
-              class: { type: 'string', value: 'mi-btn mi-btn-sm' },
-              message: { type: 'string', value: 'ui-clear-batch' },
-            },
-            children: [text('Cancel Batch')],
-          },
-        );
-      } else if (selectableRows.length > 0) {
-        batchBarRight.push({
-          type: 'button',
-          attributes: {
-            class: {
-              type: 'string',
-              value: isBatchMode
-                ? 'mi-btn mi-btn-active-subtle mi-btn-sm'
-                : 'mi-btn mi-btn-sm',
-            },
-            message: { type: 'string', value: 'ui-toggle-batch-mode' },
-          },
-          children: [text(isBatchMode ? 'Done Selecting' : 'Select for Batch')],
-        });
+            children: [
+              text(isBatchMode ? 'Done Selecting' : 'Select for Batch'),
+            ],
+          });
+        }
       }
 
       resultsNodes.push(
@@ -694,6 +1220,7 @@ class MediaImporterResultsWidget extends Widget {
             `$:/temp/media-importer/stage-open/${title}`,
             'no',
           ) === 'yes';
+        const isInspected = mode !== 'modal' && selectedResultTitle === title;
         const isLoggedToday = todayLoggedItems.has(actualImportedTitle);
 
         const subtitleParser = this.wiki.parseText(
@@ -713,6 +1240,26 @@ class MediaImporterResultsWidget extends Widget {
             children: [text('Importing...')],
           });
         } else if (isAlreadyImported) {
+          if (mode !== 'modal') {
+            actionButtons.push({
+              type: 'button',
+              attributes: {
+                class: {
+                  type: 'string',
+                  value: isInspected
+                    ? 'mi-btn mi-btn-active-subtle mi-btn-sm'
+                    : 'mi-btn mi-btn-sm',
+                },
+                tooltip: {
+                  type: 'string',
+                  value: 'Compare metadata and refresh options in Inspector',
+                },
+                message: { type: 'string', value: 'ui-select-result' },
+                param: { type: 'string', value: title },
+              },
+              children: [text('Inspect')],
+            });
+          }
           actionButtons.push({
             type: 'link',
             attributes: {
@@ -744,28 +1291,27 @@ class MediaImporterResultsWidget extends Widget {
             },
             children: [text(isLoggedToday ? '✓ Logged Today' : '+ Log Today')],
           });
-          actionButtons.push({
-            type: 'button',
-            attributes: {
-              class: {
-                type: 'string',
-                value: 'mi-btn mi-btn-sm mi-btn-icon-only',
-              },
-              tooltip: {
-                type: 'string',
-                value:
-                  'Re-fetch metadata from source (preserves status, custom cover & plot)',
-              },
-              'aria-label': {
-                type: 'string',
-                value: `Refresh metadata for ${actualImportedTitle}`,
-              },
-              message: { type: 'string', value: 'tm-refresh-media' },
-              param: { type: 'string', value: actualImportedTitle },
-            },
-            children: [text('↻')],
-          });
         } else {
+          if (mode !== 'modal') {
+            actionButtons.push({
+              type: 'button',
+              attributes: {
+                class: {
+                  type: 'string',
+                  value: isInspected
+                    ? 'mi-btn mi-btn-active-subtle mi-btn-sm'
+                    : 'mi-btn mi-btn-sm',
+                },
+                tooltip: {
+                  type: 'string',
+                  value: 'Inspect full metadata and customize in side pane',
+                },
+                message: { type: 'string', value: 'ui-select-result' },
+                param: { type: 'string', value: title },
+              },
+              children: [text(isInspected ? 'Inspecting' : 'Inspect')],
+            });
+          }
           actionButtons.push({
             type: 'button',
             attributes: {
@@ -775,11 +1321,7 @@ class MediaImporterResultsWidget extends Widget {
                   ? 'mi-btn mi-btn-active-subtle mi-btn-sm'
                   : 'mi-btn mi-btn-sm',
               },
-              tooltip: {
-                type: 'string',
-                value:
-                  'Customize title, status, tags, backlog note, or cover URI before importing',
-              },
+              tooltip: { type: 'string', value: 'Quick inline customize' },
               'aria-expanded': {
                 type: 'string',
                 value: isStageOpen ? 'true' : 'false',
@@ -847,7 +1389,6 @@ class MediaImporterResultsWidget extends Widget {
         }
 
         rowCells.push(
-          // Media-aware aspect-ratio thumbnail with safe fallback
           h(
             'div',
             { class: 'mi-search-result-thumb', 'data-aspect': aspect },
@@ -876,7 +1417,6 @@ class MediaImporterResultsWidget extends Widget {
                   ]),
                 ],
           ),
-          // Info & disambiguation metadata
           h('div', { class: 'mi-search-result-info' }, [
             h('div', { class: 'mi-search-result-heading' }, [
               h('b', { class: 'mi-search-result-title' }, [
@@ -901,7 +1441,6 @@ class MediaImporterResultsWidget extends Widget {
             ]),
             h('div', { class: 'mi-search-subtitle' }, subtitleParser.tree),
           ]),
-          // Action buttons
           h('div', { class: 'mi-search-result-actions' }, actionButtons),
         );
 
@@ -926,15 +1465,14 @@ class MediaImporterResultsWidget extends Widget {
           });
         }
 
+        const wrapperClasses = ['mi-card', 'mi-search-result-wrapper'];
+        if (isSelected) wrapperClasses.push('mi-search-result-selected');
+        if (isAlreadyImported) wrapperClasses.push('mi-search-result-imported');
+        if (isInspected) wrapperClasses.push('mi-search-result-inspected');
+
         const itemCard = h(
           'div',
-          {
-            class: isSelected
-              ? 'mi-card mi-search-result-wrapper mi-search-result-selected'
-              : isAlreadyImported
-                ? 'mi-card mi-search-result-wrapper mi-search-result-imported'
-                : 'mi-card mi-search-result-wrapper',
-          },
+          { class: wrapperClasses.join(' ') },
           cardChildren,
         );
 
@@ -946,7 +1484,6 @@ class MediaImporterResultsWidget extends Widget {
       }
     }
 
-    // --- Pagination ---
     const hasResults = results.length > 0;
     const hasMorePages = hasMoreState
       ? hasMoreState === 'yes'
@@ -1024,6 +1561,7 @@ class MediaImporterResultsWidget extends Widget {
       '$:/state/mblackman/media-importer/staging/status',
       '$:/temp/media-importer/batch-mode',
       '$:/temp/media-importer/batch-progress',
+      '$:/temp/media-importer/selected-result',
     ];
 
     if (watchedStateTiddlers.some(t => changedTiddlers[t])) {
@@ -1031,9 +1569,11 @@ class MediaImporterResultsWidget extends Widget {
       return true;
     }
 
-    // Intentionally excludes $:/temp/media-importer/stage/* so typing inside MediaImporterStageEditor never triggers refreshSelf!
     const relevantChange = Object.keys(changedTiddlers).some(t => {
-      if (t.startsWith('$:/temp/media-importer/stage/')) {
+      if (
+        t.startsWith('$:/temp/media-importer/stage/') ||
+        t.startsWith('$:/temp/media-importer/preview/')
+      ) {
         return false;
       }
       if (
@@ -1087,6 +1627,18 @@ class MediaImporterUiWidget extends Widget {
       this.handleToggleStageItem.bind(this),
     );
     this.addEventListener(
+      'ui-reset-stage-item',
+      this.handleResetStageItem.bind(this),
+    );
+    this.addEventListener(
+      'ui-select-result',
+      this.handleSelectResult.bind(this),
+    );
+    this.addEventListener(
+      'ui-clear-selection',
+      this.handleClearSelection.bind(this),
+    );
+    this.addEventListener(
       'ui-toggle-log-today',
       this.handleToggleLogToday.bind(this),
     );
@@ -1099,52 +1651,90 @@ class MediaImporterUiWidget extends Widget {
   execute() {
     this.computeAttributes();
     const parseTreeChildren = (this.parseTreeNode as any).children || [];
+    const mode = this.getAttribute('mode', 'studio');
+    const sharedAttrs: Record<string, any> = {
+      type: { type: 'string', value: this.getAttribute('type', '') },
+      mode: { type: 'string', value: mode },
+      providerName: {
+        type: 'string',
+        value: this.getAttribute('providerName', ''),
+      },
+      apiKeyTiddler: {
+        type: 'string',
+        value: this.getAttribute('apiKeyTiddler', ''),
+      },
+      aspect: { type: 'string', value: this.getAttribute('aspect', 'poster') },
+      loadingText: {
+        type: 'string',
+        value: this.getAttribute('loadingText', 'Loading...'),
+      },
+      resultTag: { type: 'string', value: this.getAttribute('resultTag', '') },
+      imageField: {
+        type: 'string',
+        value: this.getAttribute('imageField', 'draft_image'),
+      },
+      subtitleContent: {
+        type: 'string',
+        value: this.getAttribute('subtitleContent', ''),
+      },
+    };
+
     const resultsWidgetNode: IParseTreeNode = {
       type: 'MediaImporterResults',
-      attributes: {
-        type: { type: 'string', value: this.getAttribute('type', '') },
-        providerName: {
-          type: 'string',
-          value: this.getAttribute('providerName', ''),
-        },
-        apiKeyTiddler: {
-          type: 'string',
-          value: this.getAttribute('apiKeyTiddler', ''),
-        },
-        aspect: {
-          type: 'string',
-          value: this.getAttribute('aspect', 'poster'),
-        },
-        loadingText: {
-          type: 'string',
-          value: this.getAttribute('loadingText', 'Loading...'),
-        },
-        resultTag: {
-          type: 'string',
-          value: this.getAttribute('resultTag', ''),
-        },
-        imageField: {
-          type: 'string',
-          value: this.getAttribute('imageField', 'draft_image'),
-        },
-        subtitleContent: {
-          type: 'string',
-          value: this.getAttribute('subtitleContent', ''),
-        },
-      },
+      attributes: sharedAttrs,
       children: [],
     };
-    this.makeChildWidgets([...parseTreeChildren, resultsWidgetNode]);
+
+    if (mode === 'modal') {
+      this.makeChildWidgets([...parseTreeChildren, resultsWidgetNode]);
+      return;
+    }
+
+    const inspectorWidgetNode: IParseTreeNode = {
+      type: 'MediaImporterInspector',
+      attributes: sharedAttrs,
+      children: [],
+    };
+
+    const selected = (
+      this.wiki.getTiddlerText('$:/temp/media-importer/selected-result', '') ||
+      ''
+    ).trim();
+    const splitClasses = selected
+      ? 'mi-studio-split mi-studio-has-selection'
+      : 'mi-studio-split';
+
+    const splitWorkspace = h('div', { class: splitClasses }, [
+      h('div', { class: 'mi-studio-results-col' }, [resultsWidgetNode]),
+      h('div', { class: 'mi-studio-inspector-col' }, [inspectorWidgetNode]),
+    ]);
+
+    this.makeChildWidgets([...parseTreeChildren, splitWorkspace]);
   }
 
   handleTriggerSearch() {
-    const type = this.getAttribute('type', '');
+    let type = this.getAttribute('type', '');
     const searchInputTitle =
       this.getAttribute('inputTiddler', '') || `$:/temp/${type}-search-input`;
+    const rawInput = (this.wiki.getTiddlerText(searchInputTitle) || '').trim();
+    if (!rawInput) return false;
+
+    const parsed = parseSearchPrefix(rawInput);
+    let query = parsed.query;
+    if (parsed.matchedType) {
+      type = parsed.matchedType;
+      this.wiki.setText(
+        '$:/state/media-importer-selected',
+        'text',
+        undefined,
+        type,
+      );
+      this.wiki.setText(searchInputTitle, 'text', undefined, query);
+    }
+    if (!query) return false;
+
     this.wiki.setText(`$:/state/${type}-search-page`, 'text', undefined, '1');
-    const input = (this.wiki.getTiddlerText(searchInputTitle) || '').trim();
-    if (!input) return false;
-    this.dispatchEvent({ type: `tm-search-${type}`, param: input, page: '1' });
+    this.dispatchEvent({ type: `tm-search-${type}`, param: query, page: '1' });
     return false;
   }
 
@@ -1157,12 +1747,14 @@ class MediaImporterUiWidget extends Widget {
     for (const title of tiddlersToDelete) {
       this.wiki.deleteTiddler(title);
       this.wiki.deleteTiddler(`$:/temp/media-importer/stage-open/${title}`);
+      this.wiki.deleteTiddler(`$:/temp/media-importer/preview/${title}`);
       for (const st of this.wiki.filterTiddlers(
         `[prefix[$:/temp/media-importer/stage/${title}/]]`,
       )) {
         this.wiki.deleteTiddler(st);
       }
     }
+    this.wiki.deleteTiddler('$:/temp/media-importer/selected-result');
     this.wiki.setText(`$:/state/${type}-search`, 'text', undefined, '');
     this.wiki.deleteTiddler(`$:/state/${type}-search-error`);
     this.wiki.deleteTiddler(`$:/state/${type}-search-has-more`);
@@ -1304,6 +1896,56 @@ class MediaImporterUiWidget extends Widget {
     return false;
   }
 
+  handleResetStageItem(event: any) {
+    const targetTitle = event.param;
+    if (!targetTitle) return false;
+    for (const st of this.wiki.filterTiddlers(
+      `[prefix[$:/temp/media-importer/stage/${targetTitle}/]]`,
+    )) {
+      this.wiki.deleteTiddler(st);
+    }
+    return false;
+  }
+
+  handleSelectResult(event: any) {
+    const targetTitle = String(event.param || '').trim();
+    if (!targetTitle) return false;
+    const type = this.getAttribute('type', '');
+    this.wiki.setText(
+      '$:/temp/media-importer/selected-result',
+      'text',
+      undefined,
+      targetTitle,
+    );
+    // Reset diff overwrite toggles to safe defaults on selection change
+    this.wiki.setText(
+      '$:/temp/media-importer/diff-overwrite-image',
+      'text',
+      undefined,
+      'no',
+    );
+    this.wiki.setText(
+      '$:/temp/media-importer/diff-overwrite-plot',
+      'text',
+      undefined,
+      'no',
+    );
+    // Auto-fetch cached full details for fast providers; MusicBrainz uses explicit button
+    if (type !== 'Music') {
+      this.dispatchEvent({
+        type: 'tm-preview-media',
+        param: targetTitle,
+        paramObject: { type },
+      });
+    }
+    return false;
+  }
+
+  handleClearSelection() {
+    this.wiki.deleteTiddler('$:/temp/media-importer/selected-result');
+    return false;
+  }
+
   handleToggleLogToday(event: any) {
     const mediaTitle = event.param;
     if (!mediaTitle) return false;
@@ -1381,6 +2023,16 @@ class MediaImporterUiWidget extends Widget {
       undefined,
       'Manual',
     );
+    this.wiki.setText(
+      '$:/state/media-importer/modal-open',
+      'text',
+      undefined,
+      'no',
+    );
+    this.dispatchEvent({
+      type: 'tm-navigate',
+      navigateTo: '$:/plugins/mblackman/media-importer/ui',
+    } as any);
     return false;
   }
 
@@ -1389,6 +2041,28 @@ class MediaImporterUiWidget extends Widget {
     if (Object.keys(changedAttributes).length > 0) {
       this.refreshSelf();
       return true;
+    }
+    // Update split container selection class without rebuilding search input DOM!
+    if (
+      changedTiddlers['$:/temp/media-importer/selected-result'] &&
+      this.domNodes.length > 0
+    ) {
+      const selected = (
+        this.wiki.getTiddlerText(
+          '$:/temp/media-importer/selected-result',
+          '',
+        ) || ''
+      ).trim();
+      for (const node of this.domNodes) {
+        const el = node as HTMLElement;
+        if (el && el.querySelector) {
+          const split = el.querySelector('.mi-studio-split');
+          if (split) {
+            if (selected) split.classList.add('mi-studio-has-selection');
+            else split.classList.remove('mi-studio-has-selection');
+          }
+        }
+      }
     }
     return this.refreshChildren(changedTiddlers);
   }
@@ -1546,7 +2220,6 @@ class MediaCoverDropzoneWidget extends Widget {
     headingRow.appendChild(badgeSlot);
     controlsCol.appendChild(headingRow);
 
-    // Opt-in size warning + <canvas> downscale button when embedded image > 250 KB
     if (currentUri && currentMode === 'embedded' && currentSizeKb > 250) {
       const sizeWarn = document.createElement('div');
       sizeWarn.className = 'mi-dropzone-size-warning';
@@ -1629,7 +2302,6 @@ class MediaCoverDropzoneWidget extends Widget {
     }
     controlsCol.appendChild(buttonRow);
 
-    // URL / _canonical_uri input (preserves focus across keystrokes!)
     const uriInput = document.createElement(
       'input',
     ) as unknown as HTMLInputElement;
@@ -1751,7 +2423,6 @@ class MediaCoverDropzoneWidget extends Widget {
       }
     });
 
-    // Clipboard paste support on dropzone AND parent manual card
     const handlePaste = (e: ClipboardEvent) => {
       const items = e.clipboardData?.items;
       if (!items) return;
@@ -1766,7 +2437,6 @@ class MediaCoverDropzoneWidget extends Widget {
           }
         }
       }
-      // Only intercept plain-text URL paste when focused directly on the dropzone (not inside text inputs)
       if (e.target === dropzone) {
         const pastedText = e.clipboardData?.getData('text/plain') || '';
         if (
@@ -1819,7 +2489,6 @@ class MediaCoverDropzoneWidget extends Widget {
     }
 
     if (uriChanged || modeChanged || filenameChanged || sizeChanged) {
-      // Preserve keyboard focus when user is actively typing in uriInput!
       if (
         this.uriInputEl &&
         this.document &&
@@ -1859,11 +2528,13 @@ class MediaCoverDropzoneWidget extends Widget {
 declare let exports: {
   MediaImporter: typeof MediaImporterUiWidget;
   MediaImporterResults: typeof MediaImporterResultsWidget;
+  MediaImporterInspector: typeof MediaImporterInspectorWidget;
   MediaImporterStageEditor: typeof MediaImporterStageEditorWidget;
   MediaCoverDropzone: typeof MediaCoverDropzoneWidget;
 };
 
 exports.MediaImporter = MediaImporterUiWidget;
 exports.MediaImporterResults = MediaImporterResultsWidget;
+exports.MediaImporterInspector = MediaImporterInspectorWidget;
 exports.MediaImporterStageEditor = MediaImporterStageEditorWidget;
 exports.MediaCoverDropzone = MediaCoverDropzoneWidget;

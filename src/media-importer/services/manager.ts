@@ -15,6 +15,7 @@ import { RawgConfig } from './api/rawg';
 import { TmdbMovieConfig, TmdbTvConfig } from './api/tmdb';
 import {
   MediaDraftFields,
+  MediaFinalFields,
   MediaImporterConfig,
   MediaSearchPageResult,
 } from './api/types';
@@ -34,6 +35,27 @@ export const synchronous = true;
 
 const registeredConfigs = new Map<string, MediaImporterConfig>();
 const searchSeqByType = new Map<string, number>();
+const previewCache = new Map<string, MediaFinalFields>();
+
+function getPreviewCacheKey(
+  type: string,
+  draftFields: Record<string, any>,
+): string {
+  const rawId = String(
+    draftFields.draft_numeric_id || draftFields.draft_id || '',
+  ).trim();
+  const normalized = normalizeMediaId(type, rawId);
+  return normalized ? `${type}:${normalized}` : '';
+}
+
+function setPreviewCache(key: string, fields: MediaFinalFields) {
+  if (!key) return;
+  if (previewCache.size > 60) {
+    const firstKey = previewCache.keys().next().value;
+    if (firstKey) previewCache.delete(firstKey);
+  }
+  previewCache.set(key, fields);
+}
 
 const RESERVED_DRAFT_FIELDS = new Set([
   'title',
@@ -152,10 +174,23 @@ function openTiddlerInStory(finalTitle: string) {
 function clearStageTiddlersForPrefix(searchPrefix: string) {
   const openPrefix = '$:/temp/media-importer/stage-open/' + searchPrefix;
   const stagePrefix = '$:/temp/media-importer/stage/' + searchPrefix;
+  const previewPrefix = '$:/temp/media-importer/preview/' + searchPrefix;
   for (const title of $tw.wiki.filterTiddlers(
-    '[prefix[' + openPrefix + ']] [prefix[' + stagePrefix + ']]',
+    '[prefix[' +
+      openPrefix +
+      ']] [prefix[' +
+      stagePrefix +
+      ']] [prefix[' +
+      previewPrefix +
+      ']]',
   )) {
     $tw.wiki.deleteTiddler(title);
+  }
+  const selected = (
+    $tw.wiki.getTiddlerText('$:/temp/media-importer/selected-result', '') || ''
+  ).trim();
+  if (selected.startsWith(searchPrefix)) {
+    $tw.wiki.deleteTiddler('$:/temp/media-importer/selected-result');
   }
 }
 
@@ -265,8 +300,16 @@ function fetchSingleResult(
     ).trim() === 'yes' ||
       Boolean(options.autoOpen));
 
-  return config
-    .fetchFn(draftFields, apiKey)
+  const cacheKey = getPreviewCacheKey(type, draftFields);
+  const cachedPreview = cacheKey ? previewCache.get(cacheKey) : undefined;
+  const fetchPromise: Promise<MediaFinalFields> = cachedPreview
+    ? Promise.resolve({ ...cachedPreview })
+    : config.fetchFn(draftFields, apiKey).then(result => {
+        setPreviewCache(cacheKey, { ...result });
+        return result;
+      });
+
+  return fetchPromise
     .then(fields => {
       if (!isSilent) {
         $tw.wiki.deleteTiddler(fetchingStateTitle);
@@ -1075,9 +1118,28 @@ export function startup() {
           }
         }
 
-        // Protect user-customized image & non-empty plot by default
+        // Protect user-customized image & non-empty plot by default unless explicitly opted-in via Diff Card
+        const overwriteImage = Boolean(
+          (event.paramObject && event.paramObject.overwriteImage === 'yes') ||
+          (
+            $tw.wiki.getTiddlerText(
+              '$:/temp/media-importer/diff-overwrite-image',
+              'no',
+            ) || 'no'
+          ).trim() === 'yes',
+        );
+        const overwritePlot = Boolean(
+          (event.paramObject && event.paramObject.overwritePlot === 'yes') ||
+          (
+            $tw.wiki.getTiddlerText(
+              '$:/temp/media-importer/diff-overwrite-plot',
+              'no',
+            ) || 'no'
+          ).trim() === 'yes',
+        );
+
         const existingImage = String(existingFields.image || '').trim();
-        if (existingImage) {
+        if (existingImage && !overwriteImage) {
           updatedFields.image = existingImage;
           updatedFields['cover-storage'] =
             existingFields['cover-storage'] ||
@@ -1093,7 +1155,7 @@ export function startup() {
         const existingPlot = String(
           existingFields.plot || existingFields.description || '',
         ).trim();
-        if (existingPlot) {
+        if (existingPlot && !overwritePlot) {
           updatedFields.plot = existingPlot;
           updatedFields.description = existingPlot;
         } else if (updatedFields.plot && !updatedFields.description) {
@@ -1120,4 +1182,122 @@ export function startup() {
         }, 3500);
       });
   });
+
+  // 7. LIVE PREVIEW FETCH (Cached per session for P2 Split-Pane Inspector)
+  $tw.rootWidget.addEventListener('tm-preview-media', function (event: any) {
+    const temporaryTitle = String(event.param || '').trim();
+    if (!temporaryTitle) return;
+    const tempTid = $tw.wiki.getTiddler(temporaryTitle);
+    if (!tempTid) return;
+
+    const type = String(
+      (event.paramObject && event.paramObject.type) ||
+        $tw.wiki.getTiddlerText('$:/state/media-importer-selected', 'Book') ||
+        'Book',
+    ).trim();
+    const config = registeredConfigs.get(type);
+    if (!config) return;
+
+    const previewTitle = '$:/temp/media-importer/preview/' + temporaryTitle;
+    const draftFields: Record<string, any> = tempTid.fields || {};
+    const cacheKey = getPreviewCacheKey(type, draftFields);
+    const cached = cacheKey ? previewCache.get(cacheKey) : undefined;
+    if (cached) {
+      $tw.wiki.addTiddler(
+        new $tw.Tiddler({
+          title: previewTitle,
+          type: 'application/json',
+          status: 'ready',
+          text: JSON.stringify(cached),
+        }),
+      );
+      return;
+    }
+
+    const apiKey = config.apiKeyTiddler
+      ? ($tw.wiki.getTiddlerText(config.apiKeyTiddler) || '').trim()
+      : '';
+    if (config.apiKeyTiddler && !apiKey) {
+      $tw.wiki.addTiddler(
+        new $tw.Tiddler({
+          title: previewTitle,
+          status: 'missing-key',
+          text: '',
+        }),
+      );
+      return;
+    }
+
+    $tw.wiki.addTiddler(
+      new $tw.Tiddler({ title: previewTitle, status: 'loading', text: '' }),
+    );
+
+    config
+      .fetchFn(draftFields, apiKey)
+      .then(fields => {
+        setPreviewCache(cacheKey, { ...fields });
+        $tw.wiki.addTiddler(
+          new $tw.Tiddler({
+            title: previewTitle,
+            type: 'application/json',
+            status: 'ready',
+            text: JSON.stringify(fields),
+          }),
+        );
+      })
+      .catch(error => {
+        $tw.wiki.addTiddler(
+          new $tw.Tiddler({
+            title: previewTitle,
+            status: 'error',
+            error: formatLogError(error),
+            text: '',
+          }),
+        );
+      });
+  });
+
+  // 8. GLOBAL Alt+M SHORTCUT FOR P1 QUICK-CAPTURE MODAL
+  if (typeof document !== 'undefined' && !(window as any).__miModalKeyBound) {
+    (window as any).__miModalKeyBound = true;
+    document.addEventListener('keydown', (event: KeyboardEvent) => {
+      if (
+        event.altKey &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        event.key.toLowerCase() === 'm'
+      ) {
+        event.preventDefault();
+        const isOpen =
+          (
+            $tw.wiki.getTiddlerText(
+              '$:/state/media-importer/modal-open',
+              'no',
+            ) || 'no'
+          ).trim() === 'yes';
+        $tw.wiki.setText(
+          '$:/state/media-importer/modal-open',
+          'text',
+          null,
+          isOpen ? 'no' : 'yes',
+        );
+      } else if (event.key === 'Escape') {
+        const isOpen =
+          (
+            $tw.wiki.getTiddlerText(
+              '$:/state/media-importer/modal-open',
+              'no',
+            ) || 'no'
+          ).trim() === 'yes';
+        if (isOpen) {
+          $tw.wiki.setText(
+            '$:/state/media-importer/modal-open',
+            'text',
+            null,
+            'no',
+          );
+        }
+      }
+    });
+  }
 }

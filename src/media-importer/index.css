@@ -3243,3 +3243,380 @@ select.mi-input,
     padding-inline: var(--suite-space-2);
   }
 }
+
+/* ==========================================================================
+   PHASE B: P2 SPLIT-PANE STUDIO & P1 QUICK-CAPTURE MODAL
+   ========================================================================== */
+
+/* P2 Split-Pane Studio */
+.mi-studio-split {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--suite-space-4);
+  align-items: start;
+}
+
+.mi-studio-results-col,
+.mi-studio-inspector-col {
+  min-width: 0;
+}
+
+@container mi-view (inline-size > 760px) {
+  .mi-studio-split {
+    grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr);
+  }
+
+  .mi-studio-inspector-col {
+    position: sticky;
+    top: var(--suite-space-4);
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+  }
+
+  .mi-inspector-back-btn {
+    display: none;
+  }
+}
+
+@container mi-view (inline-size <= 760px) {
+  .mi-studio-split:not(.mi-studio-has-selection) .mi-studio-inspector-col {
+    display: none;
+  }
+
+  .mi-studio-split.mi-studio-has-selection .mi-studio-results-col {
+    display: none;
+  }
+}
+
+.mi-search-result-inspected {
+  border-color: var(--suite-accent);
+  box-shadow: 0 0 0 1px var(--suite-accent-border);
+}
+
+/* Live Tiddler Inspector Pane */
+.mi-inspector-pane {
+  padding: var(--suite-card-padding-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--suite-space-3);
+}
+
+.mi-inspector-empty {
+  text-align: center;
+  padding: var(--suite-space-6) var(--suite-space-4);
+  background: var(--suite-surface-subtle);
+  border-style: dashed;
+}
+
+.mi-inspector-empty-title {
+  font-weight: 600;
+  font-size: var(--suite-text-base);
+  color: var(--suite-fg-primary);
+}
+
+.mi-inspector-empty-body {
+  margin: 0;
+  font-size: var(--suite-text-sm);
+  color: var(--suite-fg-secondary);
+  line-height: 1.5;
+}
+
+.mi-inspector-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--suite-space-2);
+  padding-block-end: var(--suite-space-2);
+  border-block-end: 1px solid var(--suite-border-hairline);
+}
+
+.mi-inspector-hero {
+  display: flex;
+  gap: var(--suite-space-3);
+  align-items: flex-start;
+}
+
+.mi-inspector-cover {
+  width: 84px;
+  aspect-ratio: var(--mi-aspect-poster);
+  border-radius: var(--suite-radius-sm);
+  overflow: hidden;
+  background: var(--suite-surface-subtle);
+  border: 1px solid var(--suite-border-subtle);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mi-inspector-cover[data-aspect='square'] {
+  aspect-ratio: var(--mi-aspect-square);
+  width: 84px;
+}
+
+.mi-inspector-cover[data-aspect='wide'] {
+  aspect-ratio: var(--mi-aspect-wide);
+  width: 112px;
+}
+
+.mi-inspector-hero-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+
+.mi-inspector-title {
+  margin: 0;
+  font-size: var(--suite-text-base);
+  font-weight: 700;
+  color: var(--suite-fg-primary);
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.mi-inspector-creator {
+  font-size: var(--suite-text-sm);
+  color: var(--suite-fg-secondary);
+}
+
+.mi-inspector-stats {
+  font-size: var(--suite-text-xs);
+  color: var(--suite-fg-muted);
+}
+
+.mi-inspector-genres {
+  font-size: var(--suite-text-xs);
+  color: var(--suite-fg-secondary);
+}
+
+.mi-inspector-fetch-bar,
+.mi-inspector-loading {
+  display: flex;
+  align-items: center;
+  gap: var(--suite-space-2);
+  padding: var(--suite-space-2) var(--suite-space-3);
+  background: var(--suite-surface-subtle);
+  border-radius: var(--suite-radius-sm);
+  font-size: var(--suite-text-xs);
+  color: var(--suite-fg-secondary);
+}
+
+.mi-inspector-plot {
+  font-size: var(--suite-text-sm);
+  line-height: 1.5;
+  color: var(--suite-fg-secondary);
+  background: var(--suite-surface-subtle);
+  padding: var(--suite-space-2) var(--suite-space-3);
+  border-radius: var(--suite-radius-sm);
+  overflow-wrap: break-word;
+}
+
+/* Metadata Diff Card */
+.mi-inspector-diff {
+  display: flex;
+  flex-direction: column;
+  gap: var(--suite-space-3);
+  padding-block-start: var(--suite-space-2);
+  border-block-start: 1px solid var(--suite-border-hairline);
+}
+
+.mi-inspector-diff-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--suite-space-2);
+}
+
+.mi-inspector-diff-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--suite-space-2) var(--suite-space-3);
+  background: var(--suite-surface-subtle);
+  border-radius: var(--suite-radius-sm);
+  font-size: var(--suite-text-xs);
+}
+
+.mi-inspector-diff-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--suite-space-2);
+  color: var(--suite-fg-primary);
+}
+
+.mi-inspector-diff-checks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--suite-space-2);
+}
+
+/* P1 Quick-Capture Command Palette Modal */
+.mi-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 6vh var(--suite-space-4) var(--suite-space-4);
+  background: var(--suite-scrim);
+}
+
+.mi-modal-scrim-dismiss {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  border: 0;
+  cursor: default;
+  z-index: 0;
+}
+
+.mi-modal-dialog {
+  position: relative;
+  z-index: 1;
+  width: min(680px, 100%);
+  max-height: 84dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--suite-surface-elevated);
+  color: var(--suite-fg-primary);
+  border: 1px solid var(--suite-border-strong);
+  border-radius: var(--suite-radius-xl);
+  box-shadow: var(--suite-shadow-lg);
+  overflow: hidden;
+}
+
+.mi-modal-drag-handle {
+  display: none;
+}
+
+.mi-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--suite-space-2);
+  padding: var(--suite-space-3) var(--suite-space-4);
+  border-block-end: 1px solid var(--suite-border-hairline);
+  background: var(--suite-surface-primary);
+}
+
+.mi-modal-title-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--suite-space-2);
+  min-width: 0;
+}
+
+.mi-modal-heading {
+  margin: 0;
+  font-size: var(--suite-text-base);
+  font-weight: 700;
+  color: var(--suite-fg-primary);
+}
+
+.mi-modal-prefix-tip {
+  font-size: var(--suite-text-xs);
+  color: var(--suite-fg-muted);
+}
+
+.mi-modal-header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--suite-space-2);
+  flex-shrink: 0;
+}
+
+.mi-modal-body {
+  padding: var(--suite-space-3) var(--suite-space-4);
+  overflow-y: auto;
+  flex: 1 1 auto;
+}
+
+.mi-modal-type-bar {
+  margin-block-end: var(--suite-space-2);
+}
+
+.mi-modal-defaults-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--suite-text-xs);
+  color: var(--suite-fg-secondary);
+  margin-block-end: var(--suite-space-3);
+}
+
+.mi-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--suite-space-2);
+  padding: var(--suite-space-2) var(--suite-space-4);
+  border-block-start: 1px solid var(--suite-border-hairline);
+  background: var(--suite-surface-primary);
+  font-size: var(--suite-text-xs);
+  color: var(--suite-fg-muted);
+}
+
+.mi-modal-footer-toast {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--suite-space-2);
+  color: var(--suite-fg-primary);
+}
+
+.mi-modal-kbd-hint {
+  display: flex;
+  align-items: center;
+  gap: var(--suite-space-3);
+  margin-inline-start: auto;
+}
+
+.mi-modal-kbd-hint kbd {
+  font-family: var(--suite-font-mono);
+  font-size: 0.72rem;
+  padding: 1px 5px;
+  border-radius: var(--suite-radius-xs);
+  border: 1px solid var(--suite-border-control);
+  background: var(--suite-surface-subtle);
+  color: var(--suite-fg-primary);
+}
+
+/* Mobile Bottom Sheet for P1 Quick-Capture Modal */
+@media (max-width: 640px) {
+  .mi-modal-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .mi-modal-dialog {
+    width: 100%;
+    max-height: 92dvh;
+    border-radius: var(--suite-radius-xl) var(--suite-radius-xl) 0 0;
+    border-inline: 0;
+    border-block-end: 0;
+  }
+
+  .mi-modal-drag-handle {
+    display: block;
+    width: 40px;
+    height: 4px;
+    border-radius: var(--suite-radius-pill);
+    background: var(--suite-border-strong);
+    margin: 8px auto 0;
+  }
+
+  .mi-modal-prefix-tip,
+  .mi-modal-kbd-hint {
+    display: none;
+  }
+}

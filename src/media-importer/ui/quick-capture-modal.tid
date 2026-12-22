@@ -1,0 +1,146 @@
+title: $:/plugins/mblackman/media-importer/ui/quick-capture-modal
+tags: $:/tags/PageTemplate
+
+<$list filter="[[$:/state/media-importer/modal-open]get[text]match[yes]]" variable="ignoreModalOpen">
+  <$let
+    defaultTab={{{ [[$:/plugins/mblackman/media-importer/data/importers]indexes[]first[]] }}}
+    rawSelected={{{ [[$:/state/media-importer-selected]get[text]else<defaultTab>] }}}
+    activeType={{{ [<rawSelected>match[Manual]then<defaultTab>else<rawSelected>] }}}
+    importersJson={{{ [[$:/plugins/mblackman/media-importer/data/importers]get[text]] }}}
+    stagingStatus={{{ [[$:/state/mblackman/media-importer/staging/status]get[text]else[Backlog]] }}}
+    stagingNaming={{{ [[$:/state/mblackman/media-importer/staging/naming]get[text]else[title-year]] }}}
+  >
+    <div class="mi-modal-backdrop" role="presentation">
+      <$button class="tc-btn-invisible mi-modal-scrim-dismiss" aria-label="Close Quick Media Capture">
+        <$action-setfield $tiddler="$:/state/media-importer/modal-open" text="no" />
+      </$button>
+
+      <div class="mi-modal-dialog mi-page-shell" role="dialog" aria-modal="true" aria-label="Quick Media Capture">
+        <div class="mi-modal-drag-handle" aria-hidden="true"></div>
+
+        <div class="mi-modal-header">
+          <div class="mi-modal-title-group">
+            <svg class="mi-svg-icon mi-app-header-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <h2 class="mi-modal-heading">Quick Capture</h2>
+            <span class="mi-modal-prefix-tip">Tip: prefix with <code>movie:</code>, <code>book:</code>, or <code>music:</code></span>
+          </div>
+          <div class="mi-modal-header-actions">
+            <$button class="mi-btn mi-btn-sm" tooltip="Open full split-pane Media Importer workspace">
+              Open Full Studio ↗
+              <$action-setfield $tiddler="$:/state/media-importer/modal-open" text="no" />
+              <$action-navigate $to="$:/plugins/mblackman/media-importer/ui" />
+            </$button>
+            <$button class="tc-btn-invisible mi-banner-dismiss-btn" tooltip="Close (Esc)" aria-label="Close Quick Capture">
+              ×
+              <$action-setfield $tiddler="$:/state/media-importer/modal-open" text="no" />
+            </$button>
+          </div>
+        </div>
+
+        <div class="mi-modal-body">
+          <$MediaImporter
+            mode="modal"
+            type=<<activeType>>
+            providerName={{{ [<importersJson>jsonget<activeType>,[providerName]else<activeType>] }}}
+            apiKeyTiddler={{{ [<importersJson>jsonget<activeType>,[apiKeyTiddler]] }}}
+            aspect={{{ [<importersJson>jsonget<activeType>,[aspect]else[poster]] }}}
+            inputTiddler="$:/temp/media-importer/search-input"
+            label={{{ [<importersJson>jsonget<activeType>,[caption]] }}}
+            placeholder={{{ [<importersJson>jsonget<activeType>,[placeholder]] }}}
+            loadingText={{{ [<importersJson>jsonget<activeType>,[loadingText]] }}}
+            resultTag={{{ [<importersJson>jsonget<activeType>,[resultTag]] }}}
+            imageField={{{ [<importersJson>jsonget<activeType>,[imageField]] }}}
+            subtitleContent={{{ [<importersJson>jsonget<activeType>,[subtitle]] }}}
+          >
+            <div class="mi-unified-search-row">
+              <$keyboard key="enter" message="ui-trigger-search" class="mi-search-input-wrap">
+                <$keyboard key="escape" actions="""<$action-setfield $tiddler="$:/state/media-importer/modal-open" text="no"/>""" class="mi-search-input-wrap">
+                  <$edit-text
+                    tiddler="$:/temp/media-importer/search-input"
+                    tag="input"
+                    default=""
+                    focus="yes"
+                    placeholder={{{ [<importersJson>jsonget<activeType>,[placeholder]] }}}
+                    class="mi-input mi-unified-search-input"
+                  />
+                </$keyboard>
+              </$keyboard>
+              <div class="mi-search-actions-wrap">
+                <$button class="mi-btn mi-btn-primary mi-search-submit-btn" message="ui-trigger-search">Search</$button>
+                <$button class="mi-btn mi-search-clear-btn" message="ui-clear-search">Clear</$button>
+              </div>
+            </div>
+
+            <div class="mi-segmented-bar mi-modal-type-bar" role="tablist" aria-label="Media type selector">
+              <$list filter="[[$:/plugins/mblackman/media-importer/data/importers]indexes[]]" variable="importerType">
+                <$let
+                  apiKeyTid={{{ [<importersJson>jsonget<importerType>,[apiKeyTiddler]] }}}
+                  hasApiKey={{{ [<apiKeyTid>is[blank]then[yes]] :else[<apiKeyTid>get[text]trim[]!is[blank]then[yes]else[no]] }}}
+                  isActive={{{ [<activeType>match<importerType>then[true]else[false]] }}}
+                >
+                  <$button
+                    role="tab"
+                    aria-selected=<<isActive>>
+                    class={{{ [<activeType>match<importerType>then[tc-btn-invisible mi-segmented-pill mi-segmented-pill-active]else[tc-btn-invisible mi-segmented-pill]] }}}
+                  >
+                    <$action-setfield $tiddler="$:/state/media-importer-selected" text=<<importerType>> />
+                    <span class="mi-segmented-pill-label">
+                      <$text text={{{ [<importersJson>jsonget<importerType>,[label]else<importerType>] }}} />
+                    </span>
+                    <$list filter="[<hasApiKey>match[no]]" variable="ignoreKeyDot">
+                      <span class="mi-key-dot-missing" aria-hidden="true"></span>
+                    </$list>
+                  </$button>
+                </$let>
+              </$list>
+              <$button
+                role="tab"
+                aria-selected="false"
+                class="tc-btn-invisible mi-segmented-pill"
+                message="ui-switch-to-manual"
+              >
+                <span class="mi-segmented-pill-label">+ Manual</span>
+              </$button>
+            </div>
+
+            <div class="mi-modal-defaults-strip">
+              <span class="mi-sublabel">Defaults:</span>
+              <span class="mi-defaults-chip"><$text text=<<stagingStatus>>/></span>
+              <span class="mi-meta-sep" aria-hidden="true">·</span>
+              <span class="mi-defaults-chip"><$text text={{{ [<stagingNaming>match[title-only]then[Title Only]else[Title (Year)]] }}}/></span>
+            </div>
+          </$MediaImporter>
+        </div>
+
+        <div class="mi-modal-footer">
+          <$list filter="[[$:/temp/media-importer/last-imported]has[text]!field:text[]]" variable="ignoreModalBanner">
+            <$let
+              lastImportedTitle={{{ [[$:/temp/media-importer/last-imported]get[text]] }}}
+              wasCreated={{{ [[$:/temp/media-importer/last-imported]get[was-created]else[no]] }}}
+            >
+              <div class="mi-modal-footer-toast" role="status" aria-live="polite">
+                <span class="mi-last-imported-check" aria-hidden="true">✓</span>
+                <span class="mi-modal-toast-text">Imported <b><$text text=<<lastImportedTitle>>/></b></span>
+                <$button class="mi-btn mi-btn-primary mi-btn-sm">
+                  ↗ Open
+                  <$action-setfield $tiddler="$:/state/media-importer/modal-open" text="no" />
+                  <$action-navigate $to=<<lastImportedTitle>> />
+                </$button>
+                <$list filter="[<wasCreated>match[yes]]" variable="ignoreUndoModal">
+                  <$button class="mi-btn mi-btn-sm" message="tm-undo-last-import">
+                    Undo
+                  </$button>
+                </$list>
+              </div>
+            </$let>
+          </$list>
+          <div class="mi-modal-kbd-hint">
+            <span><kbd>Enter</kbd> Search</span>
+            <span><kbd>Esc</kbd> Close</span>
+            <span><kbd>Alt+M</kbd> Toggle</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </$let>
+</$list>

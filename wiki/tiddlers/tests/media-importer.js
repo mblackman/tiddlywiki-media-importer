@@ -625,4 +625,140 @@ describe('Media Importer UI & Workflow', function () {
         );
     }
   });
+
+  it('renders P2 Split-Pane Inspector with live preview, isolated editable fields, and MusicBrainz explicit details button', function () {
+    $tw.wiki.setText('$:/state/media-importer-selected', 'text', null, 'Music');
+    $tw.wiki.addTiddler(
+      new $tw.Tiddler({
+        title: '$:/temp/search/music-result/00',
+        tags: 'MusicSearchResult',
+        draft_title: 'Kid A',
+        draft_year: '2000',
+        draft_id: 'mb-kid-a-id',
+        draft_artist: '[[Radiohead]]',
+        draft_release_type: 'Album',
+      }),
+    );
+    $tw.wiki.setText('$:/state/Music-search', 'text', null, 'done');
+    $tw.wiki.setText(
+      '$:/temp/media-importer/selected-result',
+      'text',
+      null,
+      '$:/temp/search/music-result/00',
+    );
+
+    const html = $tw.wiki.renderTiddler(
+      'text/html',
+      '$:/plugins/mblackman/media-importer/ui',
+    );
+    expect(html).toContain('mi-studio-split');
+    expect(html).toContain('mi-inspector-pane');
+    expect(html).toContain('Kid A');
+    expect(html).toContain('Load Tracklist &amp; Full Details');
+    expect(html).toContain('Import to Library');
+
+    // Clean up
+    $tw.wiki.deleteTiddler('$:/temp/search/music-result/00');
+    $tw.wiki.deleteTiddler('$:/state/Music-search');
+    $tw.wiki.deleteTiddler('$:/temp/media-importer/selected-result');
+    $tw.wiki.deleteTiddler('$:/state/media-importer-selected');
+  });
+
+  it('renders P2 Metadata Diff Card when inspecting an already-imported item', function () {
+    $tw.wiki.setText('$:/state/media-importer-selected', 'text', null, 'Book');
+    $tw.wiki.addTiddler(
+      new $tw.Tiddler({
+        title: '$:/temp/search/result/00',
+        tags: 'SearchResult',
+        draft_title: 'Blood Meridian',
+        draft_year: '1985',
+        draft_author: '[[Cormac McCarthy]]',
+      }),
+    );
+    $tw.wiki.setText('$:/state/Book-search', 'text', null, 'done');
+    $tw.wiki.setText(
+      '$:/temp/media-importer/selected-result',
+      'text',
+      null,
+      '$:/temp/search/result/00',
+    );
+
+    const html = $tw.wiki.renderTiddler(
+      'text/html',
+      '$:/plugins/mblackman/media-importer/ui',
+    );
+    expect(html).toContain('mi-inspector-diff');
+    expect(html).toContain('Replace custom cover image');
+    expect(html).toContain('Replace existing plot');
+
+    $tw.wiki.deleteTiddler('$:/temp/search/result/00');
+    $tw.wiki.deleteTiddler('$:/state/Book-search');
+    $tw.wiki.deleteTiddler('$:/temp/media-importer/selected-result');
+    $tw.wiki.deleteTiddler('$:/state/media-importer-selected');
+  });
+
+  it('provides P1 Quick-Capture Modal PageTemplate, PageControls modal trigger, and prefix routing', function () {
+    const modalTid = $tw.wiki.getTiddler(
+      '$:/plugins/mblackman/media-importer/ui/quick-capture-modal',
+    );
+    expect(Boolean(modalTid)).toBe(true);
+    expect(modalTid.hasTag('$:/tags/PageTemplate')).toBe(true);
+
+    const toolbarTid = $tw.wiki.getTiddler(
+      '$:/plugins/mblackman/media-importer/ui/toolbar-media-importer',
+    );
+    expect(toolbarTid.fields.text).toContain(
+      '$:/state/media-importer/modal-open',
+    );
+
+    // Open modal and verify rendered shell + Open Full Studio link
+    $tw.wiki.setText('$:/state/media-importer/modal-open', 'text', null, 'yes');
+    const modalHtml = $tw.wiki.renderTiddler(
+      'text/html',
+      '$:/plugins/mblackman/media-importer/ui/quick-capture-modal',
+    );
+    expect(modalHtml).toContain('mi-modal-backdrop');
+    expect(modalHtml).toContain('Open Full Studio');
+
+    // Prefix routing: "movie: Dune" switches selected type to Movie and strips prefix
+    $tw.wiki.setText('$:/state/media-importer-selected', 'text', null, 'Book');
+    $tw.wiki.setText(
+      '$:/temp/media-importer/search-input',
+      'text',
+      null,
+      'movie: Dune',
+    );
+    const parser = $tw.wiki.parseTiddler(
+      '$:/plugins/mblackman/media-importer/ui',
+    );
+    const widgetNode = $tw.wiki.makeWidget(parser, {
+      document: $tw.fakeDocument,
+    });
+    const container = $tw.fakeDocument.createElement('div');
+    widgetNode.render(container, null);
+    const findWidget = function (w, typeName) {
+      if (!w) return null;
+      if (w.parseTreeNode && w.parseTreeNode.type === typeName) return w;
+      for (let i = 0; i < (w.children || []).length; i++) {
+        const found = findWidget(w.children[i], typeName);
+        if (found) return found;
+      }
+      return null;
+    };
+    const importerWidget = findWidget(widgetNode, 'MediaImporter');
+    expect(Boolean(importerWidget)).toBe(true);
+    importerWidget.dispatchEvent({ type: 'ui-trigger-search' });
+
+    expect($tw.wiki.getTiddlerText('$:/state/media-importer-selected')).toBe(
+      'Movie',
+    );
+    expect($tw.wiki.getTiddlerText('$:/temp/media-importer/search-input')).toBe(
+      'Dune',
+    );
+
+    // Clean up
+    $tw.wiki.deleteTiddler('$:/state/media-importer/modal-open');
+    $tw.wiki.deleteTiddler('$:/state/media-importer-selected');
+    $tw.wiki.deleteTiddler('$:/temp/media-importer/search-input');
+  });
 });

@@ -1,11 +1,11 @@
 title: $:/plugins/mblackman/media-importer/ui/toolbar-media-importer
 tags: $:/tags/PageControls
 caption: Media Importer
-description: Opens the media importer workspace
+description: Opens Quick Media Capture (Alt+M) with link to full studio
 
 \whitespace trim
-<$button class=<<tv-config-toolbar-class>> tooltip="Open Media Importer" aria-label="Media Importer">
-    <$action-navigate $to="$:/plugins/mblackman/media-importer/ui"/>
+<$button class=<<tv-config-toolbar-class>> tooltip="Quick Media Capture (Alt+M)" aria-label="Quick Media Capture">
+    <$action-setfield $tiddler="$:/state/media-importer/modal-open" text={{{ [[$:/state/media-importer/modal-open]get[text]match[yes]then[no]else[yes]] }}}/>
     {{$:/plugins/mblackman/media-importer/images/media-importer-icon}}
     <$list filter="[<tv-config-toolbar-text>match[yes]]">
     <span class="tc-btn-text">
