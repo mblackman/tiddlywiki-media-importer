@@ -41,26 +41,35 @@ caption: Media Importer
       API Keys
     </$button>
     <$link to="$:/plugins/mblackman/media-importer/ui/media-backlog" class="mi-btn mi-btn-sm" tooltip="Open Backlog Manager to rank & prioritize media">
-      📋 Backlog (<$count filter="[tag[$:/tags/media-importer/Media]status[Backlog]] [tag[$:/tags/media-importer/Media]!has[status]] +[unique[]]"/>)
+      <svg class="mi-svg-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+      Backlog (<span class="mi-num"><$count filter="[tag[$:/tags/media-importer/Media]status[Backlog]] [tag[$:/tags/media-importer/Media]!has[status]] +[unique[]]"/></span>)
     </$link>
     <$link to="$:/plugins/mblackman/media-importer/ui/media-library" class="mi-btn mi-btn-primary mi-btn-sm">
-      Media Library (<$count filter="[tag[$:/tags/media-importer/Media]]"/>) →
+      Media Library (<span class="mi-num"><$count filter="[tag[$:/tags/media-importer/Media]]"/></span>) →
     </$link>
   </div>
 </div>
 
-<!-- RECENTLY IMPORTED JUMP BANNER -->
+<!-- RECENTLY IMPORTED JUMP BANNER WITH SESSION UNDO -->
 <$list filter="[[$:/temp/media-importer/last-imported]has[text]!field:text[]]" variable="ignoreBanner">
-  <$let lastImportedTitle={{{ [[$:/temp/media-importer/last-imported]get[text]] }}}>
-    <div class="mi-last-imported-banner">
+  <$let
+    lastImportedTitle={{{ [[$:/temp/media-importer/last-imported]get[text]] }}}
+    wasCreated={{{ [[$:/temp/media-importer/last-imported]get[was-created]else[no]] }}}
+  >
+    <div class="mi-last-imported-banner" role="status" aria-live="polite">
       <div class="mi-last-imported-info">
-        <span class="mi-last-imported-check">✓</span>
+        <span class="mi-last-imported-check" aria-hidden="true">✓</span>
         <span>Imported <b><$text text=<<lastImportedTitle>>/></b> into your library.</span>
       </div>
       <div class="mi-last-imported-actions">
         <$link to=<<lastImportedTitle>> class="mi-btn mi-btn-primary mi-btn-sm">
           ↗ Jump to Media
         </$link>
+        <$list filter="[<wasCreated>match[yes]]" variable="ignoreUndo">
+          <$button class="mi-btn mi-btn-sm" message="tm-undo-last-import" tooltip="Delete this newly created tiddler">
+            Undo
+          </$button>
+        </$list>
         <$button class="tc-btn-invisible mi-banner-dismiss-btn" tooltip="Dismiss notification" aria-label="Dismiss notification">
           ×
           <$action-deletetiddler $tiddler="$:/temp/media-importer/last-imported"/>
@@ -75,114 +84,20 @@ caption: Media Importer
     defaultTab={{{ [[$:/plugins/mblackman/media-importer/data/importers]indexes[]first[]] }}}
     activeType={{{ [[$:/state/media-importer-selected]get[text]else<defaultTab>] }}}
     importersJson={{{ [[$:/plugins/mblackman/media-importer/data/importers]get[text]] }}}
+    stagingStatus={{{ [[$:/state/mblackman/media-importer/staging/status]get[text]else[Backlog]] }}}
+    stagingNaming={{{ [[$:/state/mblackman/media-importer/staging/naming]get[text]else[title-year]] }}}
+    stagingTags={{{ [[$:/state/mblackman/media-importer/staging/tags]get[text]trim[]] }}}
+    logTodayState={{{ [[$:/state/mblackman/media-importer/staging/log-today]get[text]else[no]] }}}
+    autoOpenState={{{ [[$:/state/mblackman/media-importer/staging/auto-open]get[text]else[no]] }}}
+    defaultsExpanded={{{ [[$:/state/mblackman/media-importer/staging/expanded]get[text]else[no]] }}}
   >
-    <!-- Segmented Media Type Pill Selector -->
-    <div class="mi-segmented-bar" role="tablist" aria-label="Media type selector">
-      <$list filter="[[$:/plugins/mblackman/media-importer/data/importers]indexes[]]" variable="importerType">
-        <$let
-          iconKey={{{ [<importersJson>jsonget<importerType>,[icon]] }}}
-          apiKeyTid={{{ [<importersJson>jsonget<importerType>,[apiKeyTiddler]] }}}
-          hasApiKey={{{ [<apiKeyTid>is[blank]then[yes]] :else[<apiKeyTid>get[text]trim[]!is[blank]then[yes]else[no]] }}}
-        >
-          <$button
-            class={{{ [<activeType>match<importerType>then[tc-btn-invisible mi-segmented-pill mi-segmented-pill-active]else[tc-btn-invisible mi-segmented-pill]] }}}
-            tooltip={{{ [<hasApiKey>match[no]then[API key not configured yet — click to search or configure]else[]] }}}
-          >
-            <$action-setfield $tiddler="$:/state/media-importer-selected" text=<<importerType>> />
-            <$list filter="[[$:/temp/media-importer/search-input]!has[title]]">
-              <$action-setfield $tiddler="$:/temp/media-importer/search-input" text="" />
-            </$list>
-            <$let currentQuery={{{ [[$:/temp/media-importer/search-input]get[text]trim[]] }}}>
-              <$list filter="[<currentQuery>!is[blank]]" variable="ignore">
-                <$action-setfield $tiddler={{{ [[$:/state/]addsuffix<importerType>addsuffix[-search-page]] }}} text="1" />
-                <$action-sendmessage $message={{{ [[tm-search-]addsuffix<importerType>] }}} $param=<<currentQuery>> page="1" />
-              </$list>
-            </$let>
-            <span class="mi-segmented-pill-icon">
-              <$macrocall $name="mi-type-svg" iconName=<<iconKey>> />
-            </span>
-            <span class="mi-segmented-pill-label">
-              <$text text={{{ [<importersJson>jsonget<importerType>,[label]else<importerType>] }}} />
-            </span>
-            <$list filter="[<hasApiKey>match[no]]" variable="ignoreKeyDot">
-              <span class="mi-key-dot-missing" title="API Key required"></span>
-            </$list>
-          </$button>
-        </$let>
-      </$list>
-
-      <!-- Manual / Cover Dropzone Entry Tab -->
-      <$button
-        class={{{ [<activeType>match[Manual]then[tc-btn-invisible mi-segmented-pill mi-segmented-pill-active]else[tc-btn-invisible mi-segmented-pill]] }}}
-        tooltip="Create custom media or drop/paste a cover image"
-      >
-        <$action-setfield $tiddler="$:/state/media-importer-selected" text="Manual" />
-        <span class="mi-segmented-pill-icon">
-          <<mi-type-svg "manual">>
-        </span>
-        <span class="mi-segmented-pill-label">Manual / Cover Drop</span>
-      </$button>
-    </div>
-
-    <!-- PRE-IMPORT STAGING & BATCH DEFAULTS BAR -->
-    <div class="mi-staging-bar">
-      <div class="mi-staging-group">
-        <span class="mi-sublabel">Import Status</span>
-        <$select tiddler="$:/state/mblackman/media-importer/staging/status" default="Backlog" class="mi-input mi-input-sm mi-input-auto">
-          <$list filter="[enlist{$:/plugins/mblackman/media-importer/data/statuses}]" variable="stOpt">
-            <option value=<<stOpt>>><<stOpt>></option>
-          </$list>
-        </$select>
-      </div>
-
-      <div class="mi-staging-group">
-        <span class="mi-sublabel">Title Pattern</span>
-        <$select tiddler="$:/state/mblackman/media-importer/staging/naming" default="title-year" class="mi-input mi-input-sm mi-input-auto">
-          <option value="title-year">Title (Year)</option>
-          <option value="title-only">Title Only</option>
-        </$select>
-      </div>
-
-      <div class="mi-staging-group mi-staging-group-grow">
-        <span class="mi-sublabel">Batch Tags</span>
-        <$edit-text
-          tiddler="$:/state/mblackman/media-importer/staging/tags"
-          tag="input"
-          default=""
-          placeholder="Optional tags (e.g. sci-fi [[Reading List]])"
-          class="mi-input mi-input-sm"
-        />
-      </div>
-
-      <div class="mi-staging-group">
-        <span class="mi-sublabel">Options</span>
-        <div class="mi-staging-toggles">
-          <$let logTodayState={{{ [[$:/state/mblackman/media-importer/staging/log-today]get[text]else[no]] }}}>
-            <$button
-              class={{{ [<logTodayState>match[yes]then[mi-btn mi-btn-active-subtle mi-btn-sm]else[mi-btn mi-btn-sm]] }}}
-              tooltip="Automatically log imported items into today's daily activity log"
-            >
-              <$text text={{{ [<logTodayState>match[yes]then[✓ Auto-Log Today]else[+ Auto-Log Today]] }}} />
-              <$action-setfield $tiddler="$:/state/mblackman/media-importer/staging/log-today" text={{{ [<logTodayState>match[yes]then[no]else[yes]] }}} />
-            </$button>
-          </$let>
-          <$let autoOpenState={{{ [[$:/state/mblackman/media-importer/staging/auto-open]get[text]else[no]] }}}>
-            <$button
-              class={{{ [<autoOpenState>match[yes]then[mi-btn mi-btn-active-subtle mi-btn-sm]else[mi-btn mi-btn-sm]] }}}
-              tooltip="Toggle whether importing stays on the search screen or opens the tiddler immediately"
-            >
-              <$text text={{{ [<autoOpenState>match[yes]then[↗ Auto-Open]else[Stay on Search]] }}} />
-              <$action-setfield $tiddler="$:/state/mblackman/media-importer/staging/auto-open" text={{{ [<autoOpenState>match[yes]then[no]else[yes]] }}} />
-            </$button>
-          </$let>
-        </div>
-      </div>
-    </div>
-
-    <!-- API SEARCH MODE -->
+    <!-- API SEARCH MODE: HERO SEARCH FIRST -->
     <$list filter="[<activeType>!match[Manual]]" variable="ignoreSearchMode">
       <$MediaImporter
           type=<<activeType>>
+          providerName={{{ [<importersJson>jsonget<activeType>,[providerName]else<activeType>] }}}
+          apiKeyTiddler={{{ [<importersJson>jsonget<activeType>,[apiKeyTiddler]] }}}
+          aspect={{{ [<importersJson>jsonget<activeType>,[aspect]else[poster]] }}}
           inputTiddler="$:/temp/media-importer/search-input"
           label={{{ [<importersJson>jsonget<activeType>,[caption]] }}}
           placeholder={{{ [<importersJson>jsonget<activeType>,[placeholder]] }}}
@@ -193,41 +108,274 @@ caption: Media Importer
       >
           <div class="mi-unified-search-row">
               <$keyboard key="enter" message="ui-trigger-search" class="mi-search-input-wrap">
-                  <$edit-text
-                      tiddler="$:/temp/media-importer/search-input"
-                      tag="input"
-                      default=""
-                      placeholder={{{ [<importersJson>jsonget<activeType>,[placeholder]] }}}
-                      class="mi-input mi-unified-search-input"
-                  />
+                  <$keyboard key="escape" message="ui-clear-search" class="mi-search-input-wrap">
+                      <$edit-text
+                          tiddler="$:/temp/media-importer/search-input"
+                          tag="input"
+                          default=""
+                          focus="yes"
+                          placeholder={{{ [<importersJson>jsonget<activeType>,[placeholder]] }}}
+                          class="mi-input mi-unified-search-input"
+                      />
+                  </$keyboard>
               </$keyboard>
               <div class="mi-search-actions-wrap">
                   <$button class="mi-btn mi-btn-primary mi-search-submit-btn" message="ui-trigger-search">Search</$button>
                   <$button class="mi-btn mi-search-clear-btn" message="ui-clear-search">Clear</$button>
               </div>
           </div>
+
+          <!-- Segmented Media Type Pill Selector (No auto-search on tab click) -->
+          <div class="mi-segmented-bar" role="tablist" aria-label="Media type selector">
+            <$list filter="[[$:/plugins/mblackman/media-importer/data/importers]indexes[]]" variable="importerType">
+              <$let
+                iconKey={{{ [<importersJson>jsonget<importerType>,[icon]] }}}
+                apiKeyTid={{{ [<importersJson>jsonget<importerType>,[apiKeyTiddler]] }}}
+                hasApiKey={{{ [<apiKeyTid>is[blank]then[yes]] :else[<apiKeyTid>get[text]trim[]!is[blank]then[yes]else[no]] }}}
+                isActive={{{ [<activeType>match<importerType>then[true]else[false]] }}}
+              >
+                <$button
+                  role="tab"
+                  aria-selected=<<isActive>>
+                  class={{{ [<activeType>match<importerType>then[tc-btn-invisible mi-segmented-pill mi-segmented-pill-active]else[tc-btn-invisible mi-segmented-pill]] }}}
+                  tooltip={{{ [<hasApiKey>match[no]then[API key not configured yet - click to configure or search]else[]] }}}
+                >
+                  <$action-setfield $tiddler="$:/state/media-importer-selected" text=<<importerType>> />
+                  <span class="mi-segmented-pill-icon">
+                    <$macrocall $name="mi-type-svg" iconName=<<iconKey>> />
+                  </span>
+                  <span class="mi-segmented-pill-label">
+                    <$text text={{{ [<importersJson>jsonget<importerType>,[label]else<importerType>] }}} />
+                  </span>
+                  <$list filter="[<hasApiKey>match[no]]" variable="ignoreKeyDot">
+                    <span class="mi-key-dot-missing" aria-hidden="true"></span>
+                    <span class="mi-sr-only"> (API key required)</span>
+                  </$list>
+                </$button>
+              </$let>
+            </$list>
+
+            <!-- Manual / Cover Dropzone Entry Tab (Carries query into Manual title if blank) -->
+            <$button
+              role="tab"
+              aria-selected="false"
+              class="tc-btn-invisible mi-segmented-pill"
+              tooltip="Create custom media or drop/paste a cover image"
+            >
+              <$let
+                currentQuery={{{ [[$:/temp/media-importer/search-input]get[text]trim[]] }}}
+                existingManualTitle={{{ [[$:/temp/media-importer/manual/title]get[text]trim[]] }}}
+              >
+                <$list filter="[<currentQuery>!is[blank]] :filter[<existingManualTitle>is[blank]]" variable="ignoreCarry">
+                  <$action-setfield $tiddler="$:/temp/media-importer/manual/title" text=<<currentQuery>> />
+                </$list>
+              </$let>
+              <$action-setfield $tiddler="$:/temp/media-importer/manual/type" text=<<activeType>> />
+              <$action-setfield $tiddler="$:/state/media-importer-selected" text="Manual" />
+              <span class="mi-segmented-pill-icon">
+                <<mi-type-svg "manual">>
+              </span>
+              <span class="mi-segmented-pill-label">Manual</span>
+            </$button>
+          </div>
+
+          <!-- COLLAPSED 1-LINE DEFAULTS SUMMARY PILL -->
+          <div class="mi-defaults-summary-bar">
+            <div class="mi-defaults-summary-text">
+              <span class="mi-sublabel">Defaults:</span>
+              <span class="mi-defaults-chip"><$text text=<<stagingStatus>>/></span>
+              <span class="mi-meta-sep" aria-hidden="true">·</span>
+              <span class="mi-defaults-chip"><$text text={{{ [<stagingNaming>match[title-only]then[Title Only]else[Title (Year)]] }}}/></span>
+              <$list filter="[<stagingTags>!is[blank]]" variable="ignoreTagsChip">
+                <span class="mi-meta-sep" aria-hidden="true">·</span>
+                <span class="mi-defaults-chip">Tags: <$text text=<<stagingTags>>/></span>
+              </$list>
+              <$list filter="[<logTodayState>match[yes]]" variable="ignoreLogChip">
+                <span class="mi-meta-sep" aria-hidden="true">·</span>
+                <span class="mi-defaults-chip mi-defaults-chip-active">Auto-Log Today</span>
+              </$list>
+              <$list filter="[<autoOpenState>match[yes]]" variable="ignoreOpenChip">
+                <span class="mi-meta-sep" aria-hidden="true">·</span>
+                <span class="mi-defaults-chip mi-defaults-chip-active">Auto-Open</span>
+              </$list>
+            </div>
+            <$button
+              class={{{ [<defaultsExpanded>match[yes]then[mi-btn mi-btn-active-subtle mi-btn-sm]else[mi-btn mi-btn-sm]] }}}
+              aria-expanded={{{ [<defaultsExpanded>match[yes]then[true]else[false]] }}}
+            >
+              <$text text={{{ [<defaultsExpanded>match[yes]then[Hide Defaults ▴]else[Edit Defaults ▾]] }}}/>
+              <$action-setfield $tiddler="$:/state/mblackman/media-importer/staging/expanded" text={{{ [<defaultsExpanded>match[yes]then[no]else[yes]] }}} />
+            </$button>
+          </div>
+
+          <!-- EXPANDABLE PRE-IMPORT STAGING & DEFAULTS DRAWER -->
+          <$list filter="[<defaultsExpanded>match[yes]]" variable="ignoreStagingDrawer">
+            <div class="mi-staging-bar">
+              <div class="mi-staging-group">
+                <label class="mi-sublabel">Import Status</label>
+                <$select tiddler="$:/state/mblackman/media-importer/staging/status" default="Backlog" class="mi-input mi-input-sm mi-input-auto">
+                  <$list filter="[enlist{$:/plugins/mblackman/media-importer/data/statuses}]" variable="stOpt">
+                    <option value=<<stOpt>>><<stOpt>></option>
+                  </$list>
+                </$select>
+              </div>
+
+              <div class="mi-staging-group">
+                <label class="mi-sublabel">Title Pattern</label>
+                <$select tiddler="$:/state/mblackman/media-importer/staging/naming" default="title-year" class="mi-input mi-input-sm mi-input-auto">
+                  <option value="title-year">Title (Year)</option>
+                  <option value="title-only">Title Only</option>
+                </$select>
+              </div>
+
+              <div class="mi-staging-group mi-staging-group-grow">
+                <label class="mi-sublabel">Batch Tags</label>
+                <$edit-text
+                  tiddler="$:/state/mblackman/media-importer/staging/tags"
+                  tag="input"
+                  default=""
+                  placeholder="Optional tags (e.g. sci-fi [[Reading List]])"
+                  class="mi-input mi-input-sm"
+                />
+              </div>
+
+              <div class="mi-staging-group">
+                <span class="mi-sublabel">Options</span>
+                <div class="mi-staging-toggles">
+                  <$button
+                    class={{{ [<logTodayState>match[yes]then[mi-btn mi-btn-active-subtle mi-btn-sm]else[mi-btn mi-btn-sm]] }}}
+                    tooltip="Automatically log imported items into today's daily activity log"
+                  >
+                    <$text text={{{ [<logTodayState>match[yes]then[✓ Auto-Log Today]else[+ Auto-Log Today]] }}} />
+                    <$action-setfield $tiddler="$:/state/mblackman/media-importer/staging/log-today" text={{{ [<logTodayState>match[yes]then[no]else[yes]] }}} />
+                  </$button>
+                  <$button
+                    class={{{ [<autoOpenState>match[yes]then[mi-btn mi-btn-active-subtle mi-btn-sm]else[mi-btn mi-btn-sm]] }}}
+                    tooltip="Toggle whether importing stays on the search screen or opens the tiddler immediately"
+                  >
+                    <$text text={{{ [<autoOpenState>match[yes]then[↗ Auto-Open]else[Stay on Search]] }}} />
+                    <$action-setfield $tiddler="$:/state/mblackman/media-importer/staging/auto-open" text={{{ [<autoOpenState>match[yes]then[no]else[yes]] }}} />
+                  </$button>
+                </div>
+              </div>
+            </div>
+          </$list>
       </$MediaImporter>
     </$list>
 
     <!-- MANUAL / CUSTOM ENTRY & COVER DROPZONE MODE -->
     <$list filter="[<activeType>match[Manual]]" variable="ignoreManualMode">
+      <!-- Keep Type Selector visible at top in Manual mode so switching back is 1 click -->
+      <div class="mi-segmented-bar" role="tablist" aria-label="Media type selector">
+        <$list filter="[[$:/plugins/mblackman/media-importer/data/importers]indexes[]]" variable="importerType">
+          <$let
+            iconKey={{{ [<importersJson>jsonget<importerType>,[icon]] }}}
+            apiKeyTid={{{ [<importersJson>jsonget<importerType>,[apiKeyTiddler]] }}}
+            hasApiKey={{{ [<apiKeyTid>is[blank]then[yes]] :else[<apiKeyTid>get[text]trim[]!is[blank]then[yes]else[no]] }}}
+          >
+            <$button
+              role="tab"
+              aria-selected="false"
+              class="tc-btn-invisible mi-segmented-pill"
+              tooltip={{{ [<hasApiKey>match[no]then[API key not configured yet - click to configure or search]else[]] }}}
+            >
+              <$action-setfield $tiddler="$:/state/media-importer-selected" text=<<importerType>> />
+              <span class="mi-segmented-pill-icon">
+                <$macrocall $name="mi-type-svg" iconName=<<iconKey>> />
+              </span>
+              <span class="mi-segmented-pill-label">
+                <$text text={{{ [<importersJson>jsonget<importerType>,[label]else<importerType>] }}} />
+              </span>
+              <$list filter="[<hasApiKey>match[no]]" variable="ignoreKeyDot">
+                <span class="mi-key-dot-missing" aria-hidden="true"></span>
+                <span class="mi-sr-only"> (API key required)</span>
+              </$list>
+            </$button>
+          </$let>
+        </$list>
+
+        <$button
+          role="tab"
+          aria-selected="true"
+          class="tc-btn-invisible mi-segmented-pill mi-segmented-pill-active"
+          tooltip="Create custom media or drop/paste a cover image"
+        >
+          <$action-setfield $tiddler="$:/state/media-importer-selected" text="Manual" />
+          <span class="mi-segmented-pill-icon">
+            <<mi-type-svg "manual">>
+          </span>
+          <span class="mi-segmented-pill-label">Manual</span>
+        </$button>
+      </div>
+
+      <!-- Collapsed Defaults Summary also governs Manual mode -->
+      <div class="mi-defaults-summary-bar">
+        <div class="mi-defaults-summary-text">
+          <span class="mi-sublabel">Defaults:</span>
+          <span class="mi-defaults-chip"><$text text=<<stagingStatus>>/></span>
+          <span class="mi-meta-sep" aria-hidden="true">·</span>
+          <span class="mi-defaults-chip"><$text text={{{ [<stagingNaming>match[title-only]then[Title Only]else[Title (Year)]] }}}/></span>
+          <$list filter="[<stagingTags>!is[blank]]" variable="ignoreTagsChip">
+            <span class="mi-meta-sep" aria-hidden="true">·</span>
+            <span class="mi-defaults-chip">Tags: <$text text=<<stagingTags>>/></span>
+          </$list>
+        </div>
+        <$button
+          class={{{ [<defaultsExpanded>match[yes]then[mi-btn mi-btn-active-subtle mi-btn-sm]else[mi-btn mi-btn-sm]] }}}
+          aria-expanded={{{ [<defaultsExpanded>match[yes]then[true]else[false]] }}}
+        >
+          <$text text={{{ [<defaultsExpanded>match[yes]then[Hide Defaults ▴]else[Edit Defaults ▾]] }}}/>
+          <$action-setfield $tiddler="$:/state/mblackman/media-importer/staging/expanded" text={{{ [<defaultsExpanded>match[yes]then[no]else[yes]] }}} />
+        </$button>
+      </div>
+
+      <$list filter="[<defaultsExpanded>match[yes]]" variable="ignoreManualStaging">
+        <div class="mi-staging-bar">
+          <div class="mi-staging-group">
+            <label class="mi-sublabel">Import Status</label>
+            <$select tiddler="$:/state/mblackman/media-importer/staging/status" default="Backlog" class="mi-input mi-input-sm mi-input-auto">
+              <$list filter="[enlist{$:/plugins/mblackman/media-importer/data/statuses}]" variable="stOpt">
+                <option value=<<stOpt>>><<stOpt>></option>
+              </$list>
+            </$select>
+          </div>
+          <div class="mi-staging-group">
+            <label class="mi-sublabel">Title Pattern</label>
+            <$select tiddler="$:/state/mblackman/media-importer/staging/naming" default="title-year" class="mi-input mi-input-sm mi-input-auto">
+              <option value="title-year">Title (Year)</option>
+              <option value="title-only">Title Only</option>
+            </$select>
+          </div>
+          <div class="mi-staging-group mi-staging-group-grow">
+            <label class="mi-sublabel">Batch Tags</label>
+            <$edit-text tiddler="$:/state/mblackman/media-importer/staging/tags" tag="input" default="" placeholder="Optional tags (e.g. sci-fi [[Reading List]])" class="mi-input mi-input-sm" />
+          </div>
+        </div>
+      </$list>
+
       <div class="mi-card mi-manual-card">
         <div class="mi-manual-header">
-          <h3 class="mi-manual-title">Create Custom Media & Cover Art</h3>
-          <span class="mi-manual-subtitle">Drop a cover file, paste from clipboard, or link an external <code>_canonical_uri</code> image URL.</span>
+          <h3 class="mi-manual-title">Create Custom Media &amp; Cover Art</h3>
+          <span class="mi-manual-subtitle">Drop a cover file, paste an image anywhere on this card, or link an external <code>_canonical_uri</code> URL.</span>
         </div>
+
+        <$list filter="[[$:/temp/media-importer/manual/error]has[text]!field:text[]]" variable="ignoreErr">
+          <div class="mi-callout-error mi-manual-error" role="alert">
+            <$text text={{$:/temp/media-importer/manual/error}}/>
+          </div>
+        </$list>
 
         <!-- Interactive Cover Dropzone & URI Input -->
         <$MediaCoverDropzone statePrefix="$:/temp/media-importer/manual" />
 
         <div class="mi-manual-grid">
           <div class="mi-stage-field">
-            <span class="mi-label">Title *</span>
+            <label class="mi-label">Title *</label>
             <$edit-text tiddler="$:/temp/media-importer/manual/title" tag="input" default="" placeholder="e.g. House of Leaves" class="mi-input" />
           </div>
 
           <div class="mi-stage-field">
-            <span class="mi-label">Media Type</span>
+            <label class="mi-label">Media Type</label>
             <$select tiddler="$:/temp/media-importer/manual/type" default="Book" class="mi-input">
               <$list filter="[[$:/plugins/mblackman/media-importer/data/importers]indexes[]]" variable="mType">
                 <option value=<<mType>>><<mType>></option>
@@ -236,36 +384,49 @@ caption: Media Importer
           </div>
 
           <div class="mi-stage-field">
-            <span class="mi-label">Release Year</span>
-            <$edit-text tiddler="$:/temp/media-importer/manual/year" tag="input" default=<<now "YYYY">> placeholder="YYYY" class="mi-input" />
+            <label class="mi-label">Release Year (optional)</label>
+            <$edit-text tiddler="$:/temp/media-importer/manual/year" tag="input" default="" placeholder="YYYY" class="mi-input" />
           </div>
 
           <div class="mi-stage-field">
-            <span class="mi-label">Creator / Author / Director</span>
+            <label class="mi-label">Creator / Author / Director</label>
             <$edit-text tiddler="$:/temp/media-importer/manual/creator" tag="input" default="" placeholder="Comma-separated names..." class="mi-input" />
           </div>
 
           <div class="mi-stage-field">
-            <span class="mi-label">Genres</span>
+            <label class="mi-label">Genres</label>
             <$edit-text tiddler="$:/temp/media-importer/manual/genres" tag="input" default="" placeholder="e.g. Horror, Experimental" class="mi-input" />
           </div>
 
           <div class="mi-stage-field">
-            <span class="mi-label">Source / Reference URL</span>
+            <label class="mi-label">Source / Reference URL</label>
             <$edit-text tiddler="$:/temp/media-importer/manual/url" tag="input" default="" placeholder="https://..." class="mi-input" />
           </div>
         </div>
 
-        <div class="mi-stage-field" style="margin-top: 12px;">
-          <span class="mi-label">Plot / Synopsis</span>
+        <div class="mi-stage-field mi-manual-plot-field">
+          <label class="mi-label">Plot / Synopsis</label>
           <$edit-text tiddler="$:/temp/media-importer/manual/plot" tag="textarea" default="" placeholder="Enter plot summary or notes..." class="mi-input mi-textarea-sm" />
         </div>
 
         <div class="mi-manual-footer">
-          <label class="mi-checkbox-label">
-            <$checkbox tiddler="$:/temp/media-importer/manual/create-canonical-tiddler" field="text" checked="yes" unchecked="no" default="no"/>
-            <span>Also create companion <code>_canonical_uri</code> cover image tiddler (<code>Title/Cover</code>)</span>
-          </label>
+          <$let
+            manualCoverUri={{{ [[$:/temp/media-importer/manual/cover-uri]get[text]trim[]] }}}
+            manualCoverMode={{{ [[$:/temp/media-importer/manual/cover-mode]get[text]else[external-uri]] }}}
+            isExternalCover={{{ [<manualCoverUri>!is[blank]!prefix[data:]then[yes]else[no]] }}}
+          >
+            <$list filter="[<isExternalCover>match[yes]]" variable="ignoreExt">
+              <label class="mi-checkbox-label">
+                <$checkbox tiddler="$:/temp/media-importer/manual/create-canonical-tiddler" field="text" checked="yes" unchecked="no" default="no"/>
+                <span>Create companion <code>_canonical_uri</code> cover tiddler (<code>Title/Cover</code>) and link it as cover image</span>
+              </label>
+            </$list>
+            <$list filter="[<isExternalCover>!match[yes]]" variable="ignoreNotExt">
+              <span class="mi-sublabel">
+                <$text text={{{ [<manualCoverMode>match[embedded]then[Cover is embedded directly; companion _canonical_uri tiddler applies to external URLs only.]else[Add an external cover URL above to enable companion _canonical_uri cover tiddler.]] }}}/>
+              </span>
+            </$list>
+          </$let>
           <$button class="mi-btn mi-btn-primary" message="tm-import-manual-media">
             + Import Custom Media
           </$button>
@@ -277,7 +438,7 @@ caption: Media Importer
 
 <!-- RECENTLY ADDED SECTION -->
 <div class="mi-recent-section">
-  <div class="mi-flex-row mi-flex-between" style="margin-bottom: 14px;">
+  <div class="mi-flex-row mi-flex-between mi-recent-header">
     <h3 class="mi-section-heading">
       Recently Added
     </h3>
@@ -287,16 +448,16 @@ caption: Media Importer
   </div>
 
   <div class="mi-recent-grid">
-    <$list filter="[tag[$:/tags/media-importer/Media]!sort[created]limit[8]]" emptyMessage="<div class='mi-empty-state' style='grid-column: 1/-1;'>No items added yet. Search above or drop a custom cover to start your library.</div>">
+    <$list filter="[tag[$:/tags/media-importer/Media]!sort[created]limit[8]]" emptyMessage="<div class='mi-empty-state mi-empty-state-full'>No items added yet. Search above or drop a custom cover to start your library.</div>">
       <$link to={{!!title}} class="mi-library-card-link">
-        <div class="mi-card mi-recent-card">
+        <div class="mi-card mi-recent-card" data-media-type={{!!media-type}}>
           <$list filter="[all[current]has[image]!field:image[]]" variable="ignoreImg">
             <$image source={{!!image}} class="mi-recent-card-img" />
+            <div class="mi-recent-card-scrim"></div>
           </$list>
           <$list filter="[all[current]!has[image]] [all[current]field:image[]] +[limit[1]]" variable="ignoreNoImg">
             <div class="mi-library-card-placeholder">{{!!media-type}}</div>
           </$list>
-          <div class="mi-recent-card-scrim"></div>
           <span class="mi-library-card-type-badge">
             {{!!media-type}}
           </span>
@@ -304,8 +465,8 @@ caption: Media Importer
             <div class="mi-recent-card-title">
               <$view field="title"/>
             </div>
-            <div class="mi-recent-card-date">
-               <$view field="created" format="date" template="YYYY-0MM-0DD"/>
+            <div class="mi-recent-card-date mi-num">
+              <$view field="created" format="date" template="YYYY-0MM-0DD"/>
             </div>
           </div>
         </div>

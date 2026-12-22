@@ -10,7 +10,11 @@ import { widget as Widget } from '$:/core/modules/widgets/widget.js';
 import { IChangedTiddlers, IParseTreeNode } from 'tiddlywiki';
 
 // Helper to create element nodes
-const h = (tag: string, attributes: Record<string, any> = {}, children: IParseTreeNode[] = []): IParseTreeNode => {
+const h = (
+  tag: string,
+  attributes: Record<string, any> = {},
+  children: IParseTreeNode[] = [],
+): IParseTreeNode => {
   const attributes_: Record<string, any> = {};
   for (const key in attributes) {
     attributes_[key] = { type: 'string', value: attributes[key] };
@@ -19,7 +23,10 @@ const h = (tag: string, attributes: Record<string, any> = {}, children: IParseTr
 };
 
 // Helper for text nodes
-const text = (string_: string): IParseTreeNode => ({ type: 'text', text: string_ });
+const text = (string_: string): IParseTreeNode => ({
+  type: 'text',
+  text: string_,
+});
 
 class MediaPickerWidget extends Widget {
   constructor(parseTreeNode: any, options: any) {
@@ -36,7 +43,7 @@ class MediaPickerWidget extends Widget {
       }
       return date;
     }
-    return $tw.utils.formatDateString(new Date(), 'YYYY-MM-DD');
+    return $tw.utils.formatDateString(new Date(), 'YYYY-0MM-0DD');
   }
 
   execute() {
@@ -53,7 +60,10 @@ class MediaPickerWidget extends Widget {
           {
             type: 'button',
             attributes: {
-              class: { type: 'string', value: 'tc-btn-invisible mi-picker-chip-remove' },
+              class: {
+                type: 'string',
+                value: 'tc-btn-invisible mi-picker-chip-remove',
+              },
               tooltip: { type: 'string', value: 'Remove' },
               message: { type: 'string', value: 'mi-remove-item' },
               param: { type: 'string', value: item },
@@ -62,7 +72,10 @@ class MediaPickerWidget extends Widget {
           },
           {
             type: 'link',
-            attributes: { to: { type: 'string', value: item }, class: { type: 'string', value: 'mi-picker-chip-link' } },
+            attributes: {
+              to: { type: 'string', value: item },
+              class: { type: 'string', value: 'mi-picker-chip-link' },
+            },
             children: [text(item)],
           },
         ]),
@@ -95,15 +108,24 @@ class MediaPickerWidget extends Widget {
     inputWrapper.style.position = 'relative';
     wrapper.appendChild(inputWrapper);
 
-    const input = document.createElement('input') as unknown as HTMLInputElement;
+    const input = document.createElement(
+      'input',
+    ) as unknown as HTMLInputElement;
     input.type = 'text';
     input.className = 'mi-input';
-    input.placeholder = this.getAttribute('placeholder', 'Search your media (or click to pick active)...');
+    input.setAttribute('role', 'combobox');
+    input.setAttribute('aria-autocomplete', 'list');
+    input.setAttribute('aria-expanded', 'false');
+    input.placeholder = this.getAttribute(
+      'placeholder',
+      'Search your media (or click to pick active)...',
+    );
     input.style.width = '100%';
     inputWrapper.appendChild(input);
 
     const dropdown = document.createElement('div') as unknown as HTMLDivElement;
     dropdown.className = 'tc-drop-down mi-media-picker-dropdown';
+    dropdown.setAttribute('role', 'listbox');
     dropdown.style.display = 'none';
     dropdown.style.position = 'absolute';
     dropdown.style.zIndex = '1000';
@@ -128,9 +150,13 @@ class MediaPickerWidget extends Widget {
     const populateDropdown = () => {
       const query = input.value.trim().toLowerCase();
       const targetTiddler = `$:/media-log/${this.getDate()}`;
-      const alreadyPicked = new Set(this.wiki.getTiddlerList(targetTiddler, 'media-log'));
+      const alreadyPicked = new Set(
+        this.wiki.getTiddlerList(targetTiddler, 'media-log'),
+      );
 
-      const allMedia = this.wiki.filterTiddlers('[tag[$:/tags/media-importer/Media]!is[system]sort[title]]');
+      const allMedia = this.wiki.filterTiddlers(
+        '[tag[$:/tags/media-importer/Media]!is[system]sort[title]]',
+      );
       let matches: string[] = [];
       let showingActiveSuggestions = false;
 
@@ -152,8 +178,13 @@ class MediaPickerWidget extends Widget {
           .filter(title => {
             if (alreadyPicked.has(title)) return false;
             const tid = this.wiki.getTiddler(title);
-            const englishTitle = ((tid?.fields['englishTitle'] as string) || '').toLowerCase();
-            return title.toLowerCase().includes(query) || englishTitle.includes(query);
+            const englishTitle = (
+              (tid?.fields['englishTitle'] as string) || ''
+            ).toLowerCase();
+            return (
+              title.toLowerCase().includes(query) ||
+              englishTitle.includes(query)
+            );
           })
           .slice(0, 15);
       }
@@ -178,7 +209,9 @@ class MediaPickerWidget extends Widget {
       } else {
         matches.forEach((title, index) => {
           const item = document.createElement('div');
-          item.className = 'tc-dropdown-item mi-picker-option' + (index === activeIndex ? ' mi-dropdown-item-active' : '');
+          item.className =
+            'tc-dropdown-item mi-picker-option' +
+            (index === activeIndex ? ' mi-dropdown-item-active' : '');
           item.style.cursor = 'pointer';
           const tid = this.wiki.getTiddler(title);
           const type = tid?.fields['media-type'];
@@ -228,7 +261,8 @@ class MediaPickerWidget extends Widget {
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
         if (currentMatches.length > 0) {
-          activeIndex = (activeIndex - 1 + currentMatches.length) % currentMatches.length;
+          activeIndex =
+            (activeIndex - 1 + currentMatches.length) % currentMatches.length;
           updateSelectionHighlight();
         }
       } else if (e.key === 'Enter') {
@@ -252,9 +286,17 @@ class MediaPickerWidget extends Widget {
     const index = list.indexOf(item);
     if (index !== -1) {
       list.splice(index, 1);
-      const tiddler = this.wiki.getTiddler(targetTiddler) || new $tw.Tiddler({ title: targetTiddler });
+      const tiddler =
+        this.wiki.getTiddler(targetTiddler) ||
+        new $tw.Tiddler({ title: targetTiddler });
       const listString = list.map((index_: any) => `[[${index_}]]`).join(' ');
-      this.wiki.addTiddler(new $tw.Tiddler(tiddler, { 'media-log': listString, modified: new Date(), 'log-date': this.getDate() }));
+      this.wiki.addTiddler(
+        new $tw.Tiddler(tiddler, {
+          'media-log': listString,
+          modified: new Date(),
+          'log-date': this.getDate(),
+        }),
+      );
     }
     return false;
   }
@@ -264,17 +306,35 @@ class MediaPickerWidget extends Widget {
     const list = this.wiki.getTiddlerList(targetTiddler, 'media-log');
     if (!list.includes(item)) list.push(item);
 
-    const tiddler = this.wiki.getTiddler(targetTiddler) || new $tw.Tiddler({ title: targetTiddler });
+    const tiddler =
+      this.wiki.getTiddler(targetTiddler) ||
+      new $tw.Tiddler({ title: targetTiddler });
     const tags = (tiddler.fields.tags || []).slice();
-    if (!tags.includes('$:/tags/media-importer/Log')) tags.push('$:/tags/media-importer/Log');
+    if (!tags.includes('$:/tags/media-importer/Log'))
+      tags.push('$:/tags/media-importer/Log');
 
     const listString = list.map((index: any) => `[[${index}]]`).join(' ');
-    this.wiki.addTiddler(new $tw.Tiddler(tiddler, { 'media-log': listString, tags: tags, modified: new Date(), 'log-date': this.getDate() }));
+    this.wiki.addTiddler(
+      new $tw.Tiddler(tiddler, {
+        'media-log': listString,
+        tags: tags,
+        modified: new Date(),
+        'log-date': this.getDate(),
+      }),
+    );
 
     // Automatically transition item status from Backlog to Active when logged in Daily Picker
     const mediaTiddler = this.wiki.getTiddler(item);
-    if (mediaTiddler && (!mediaTiddler.fields.status || mediaTiddler.fields.status === 'Backlog')) {
-      this.wiki.addTiddler(new $tw.Tiddler(mediaTiddler, { status: 'Active', modified: new Date() }));
+    if (
+      mediaTiddler &&
+      (!mediaTiddler.fields.status || mediaTiddler.fields.status === 'Backlog')
+    ) {
+      this.wiki.addTiddler(
+        new $tw.Tiddler(mediaTiddler, {
+          status: 'Active',
+          modified: new Date(),
+        }),
+      );
     }
   }
 

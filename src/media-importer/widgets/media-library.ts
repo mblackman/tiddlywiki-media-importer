@@ -9,7 +9,11 @@ Media Library Widget
 import { widget as Widget } from '$:/core/modules/widgets/widget.js';
 import { IChangedTiddlers, IParseTreeNode } from 'tiddlywiki';
 
-const h = (tag: string, attributes: Record<string, string | undefined> = {}, children: IParseTreeNode[] = []): IParseTreeNode => {
+const h = (
+  tag: string,
+  attributes: Record<string, string | undefined> = {},
+  children: IParseTreeNode[] = [],
+): IParseTreeNode => {
   const attributes_: Record<string, any> = {};
   for (const key in attributes) {
     if (attributes[key] !== undefined) {
@@ -19,7 +23,10 @@ const h = (tag: string, attributes: Record<string, string | undefined> = {}, chi
   return { type: 'element', tag, attributes: attributes_, children };
 };
 
-const text = (string_: string): IParseTreeNode => ({ type: 'text', text: string_ });
+const text = (string_: string): IParseTreeNode => ({
+  type: 'text',
+  text: string_,
+});
 
 interface LogEntry {
   rating: number;
@@ -50,7 +57,8 @@ class MediaLibraryGridWidget extends Widget {
     const yearTiddler = '$:/state/mblackman/media-importer/library/year';
     const statusTiddler = '$:/state/mblackman/media-importer/library/status';
     const searchTiddler = '$:/temp/mblackman/media-importer/search/library';
-    const favoriteTiddler = '$:/state/mblackman/media-importer/library/favorite';
+    const favoriteTiddler =
+      '$:/state/mblackman/media-importer/library/favorite';
     const genreTiddler = '$:/state/mblackman/media-importer/library/genre';
 
     const currentType = this.wiki.getTiddlerText(typeTiddler, 'All');
@@ -59,13 +67,21 @@ class MediaLibraryGridWidget extends Widget {
     const currentYear = this.wiki.getTiddlerText(yearTiddler, 'All');
     const currentStatus = this.wiki.getTiddlerText(statusTiddler, 'All');
     const currentSearch = this.wiki.getTiddlerText(searchTiddler, '');
-    const currentFavorite = this.wiki.getTiddlerText(favoriteTiddler, 'false').trim();
+    const currentFavorite = this.wiki
+      .getTiddlerText(favoriteTiddler, 'false')
+      .trim();
     const currentGenre = this.wiki.getTiddlerText(genreTiddler, 'All');
 
     // 1. Fetch Data
-    const allMedia = this.wiki.filterTiddlers('[tag[$:/tags/media-importer/Media]]');
-    const allLogs = this.wiki.filterTiddlers('[tag[$:/tags/media-importer/WatchLog]]');
-    const allDailyLogs = this.wiki.filterTiddlers('[tag[$:/tags/media-importer/Log]!has[draft.of]]');
+    const allMedia = this.wiki.filterTiddlers(
+      '[tag[$:/tags/media-importer/Media]]',
+    );
+    const allLogs = this.wiki.filterTiddlers(
+      '[tag[$:/tags/media-importer/WatchLog]]',
+    );
+    const allDailyLogs = this.wiki.filterTiddlers(
+      '[tag[$:/tags/media-importer/Log]!has[draft.of]]',
+    );
 
     // 2. Map Logs (both WatchLog reviews and Daily Activity Logs)
     const logsByMedia = new Map<string, LogEntry[]>();
@@ -86,7 +102,9 @@ class MediaLibraryGridWidget extends Widget {
     for (const dailyLogTitle of allDailyLogs) {
       const dailyLog = this.wiki.getTiddler(dailyLogTitle);
       if (!dailyLog) continue;
-      const logDate = (dailyLog.fields['log-date'] as string) || dailyLogTitle.replace('$:/media-log/', '');
+      const logDate =
+        (dailyLog.fields['log-date'] as string) ||
+        dailyLogTitle.replace('$:/media-log/', '');
       const itemsInDay = this.wiki.getTiddlerList(dailyLogTitle, 'media-log');
       for (const mediaTitle of itemsInDay) {
         if (!logsByMedia.has(mediaTitle)) logsByMedia.set(mediaTitle, []);
@@ -106,9 +124,10 @@ class MediaLibraryGridWidget extends Widget {
 
       // Calculate Stats
       const ratedLogs = logs.filter(l => l.rating > 0);
-      const averageRating = ratedLogs.length > 0
-        ? ratedLogs.reduce((sum, l) => sum + l.rating, 0) / ratedLogs.length
-        : 0;
+      const averageRating =
+        ratedLogs.length > 0
+          ? ratedLogs.reduce((sum, l) => sum + l.rating, 0) / ratedLogs.length
+          : 0;
 
       // Sort logs by date desc to find last watched
       logs.sort((a, b) => {
@@ -130,7 +149,8 @@ class MediaLibraryGridWidget extends Widget {
         lastWatched,
         created: (fields['created'] as Date) || new Date(0),
         favorite: fields['favorite'] === 'yes',
-        genres: $tw.utils.parseStringArray((fields['genres'] as string) || '') || [],
+        genres:
+          $tw.utils.parseStringArray((fields['genres'] as string) || '') || [],
         backlogRank: Number.isFinite(rawRank) && rawRank > 0 ? rawRank : 0,
       };
     });
@@ -150,11 +170,17 @@ class MediaLibraryGridWidget extends Widget {
 
     if (currentSearch) {
       const lower = currentSearch.toLowerCase();
-      items = items.filter(index => index.title.toLowerCase().includes(lower) || index.englishTitle.toLowerCase().includes(lower));
+      items = items.filter(
+        index =>
+          index.title.toLowerCase().includes(lower) ||
+          index.englishTitle.toLowerCase().includes(lower),
+      );
     }
 
     if (currentYear !== 'All') {
-      items = items.filter(index => index.logs.some(l => l.date.startsWith(currentYear)));
+      items = items.filter(index =>
+        index.logs.some(l => l.date.startsWith(currentYear)),
+      );
     }
 
     if (currentFavorite === 'true') {
@@ -176,7 +202,8 @@ class MediaLibraryGridWidget extends Widget {
         case 'rank-asc': {
           const aRanked = a.backlogRank > 0;
           const bRanked = b.backlogRank > 0;
-          if (aRanked && bRanked && a.backlogRank !== b.backlogRank) return a.backlogRank - b.backlogRank;
+          if (aRanked && bRanked && a.backlogRank !== b.backlogRank)
+            return a.backlogRank - b.backlogRank;
           if (aRanked !== bRanked) return aRanked ? -1 : 1;
           return a.title.localeCompare(b.title);
         }
@@ -202,66 +229,136 @@ class MediaLibraryGridWidget extends Widget {
     });
 
     const totalRated = items.filter(index => index.averageRating > 0);
-    const overallRating = totalRated.length > 0
-      ? (totalRated.reduce((sum, index) => sum + index.averageRating, 0) / totalRated.length).toFixed(1)
-      : '0';
+    const overallRating =
+      totalRated.length > 0
+        ? (
+            totalRated.reduce((sum, index) => sum + index.averageRating, 0) /
+            totalRated.length
+          ).toFixed(1)
+        : '0';
 
     const countLabel = h('div', { class: 'mi-sublabel mi-library-count' }, [
-      h('span', {}, [text('Showing '), h('b', {}, [text(items.length.toString())]), text(` of ${allMedia.length} items`)]),
+      h('span', {}, [
+        text('Showing '),
+        h('b', {}, [text(items.length.toString())]),
+        text(` of ${allMedia.length} items`),
+      ]),
       h('span', {}, [text(`Avg Rating: ${overallRating} ★`)]),
     ]);
 
     const makeGrid = (itemsList: MediaItem[]) => {
       if (itemsList.length === 0) {
         return h('div', { class: 'mi-empty-state' }, [
-          h('div', { style: 'font-weight: 600; font-style: normal; margin-bottom: 6px; color: var(--suite-fg-primary);' }, [
-            text('No media items match the current filters.'),
-          ]),
-          h('div', { style: 'margin-bottom: 12px; font-style: normal; font-size: 0.9em;' }, [
-            text('Try resetting active filters or import new media into your library.'),
-          ]),
-          h('div', { class: 'mi-flex-row', style: 'justify-content: center; gap: 10px;' }, [
+          h(
+            'div',
             {
-              type: 'button',
-              attributes: {
-                class: { type: 'string', value: 'mi-btn mi-btn-sm' },
-                message: { type: 'string', value: 'mi-reset-filters' },
-              },
-              children: [text('Reset Filters')],
+              style:
+                'font-weight: 600; font-style: normal; margin-bottom: 6px; color: var(--suite-fg-primary);',
             },
+            [text('No media items match the current filters.')],
+          ),
+          h(
+            'div',
             {
-              type: 'link',
-              attributes: {
-                to: { type: 'string', value: '$:/plugins/mblackman/media-importer/ui' },
-                class: { type: 'string', value: 'mi-btn mi-btn-primary mi-btn-sm' },
-              },
-              children: [text('+ Import Media')],
+              style:
+                'margin-bottom: 12px; font-style: normal; font-size: 0.9em;',
             },
-          ]),
+            [
+              text(
+                'Try resetting active filters or import new media into your library.',
+              ),
+            ],
+          ),
+          h(
+            'div',
+            {
+              class: 'mi-flex-row',
+              style: 'justify-content: center; gap: 10px;',
+            },
+            [
+              {
+                type: 'button',
+                attributes: {
+                  class: { type: 'string', value: 'mi-btn mi-btn-sm' },
+                  message: { type: 'string', value: 'mi-reset-filters' },
+                },
+                children: [text('Reset Filters')],
+              },
+              {
+                type: 'link',
+                attributes: {
+                  to: {
+                    type: 'string',
+                    value: '$:/plugins/mblackman/media-importer/ui',
+                  },
+                  class: {
+                    type: 'string',
+                    value: 'mi-btn mi-btn-primary mi-btn-sm',
+                  },
+                },
+                children: [text('+ Import Media')],
+              },
+            ],
+          ),
         ]);
       }
       const gridItemsNodes: IParseTreeNode[] = [];
       for (const item of itemsList) {
         const cardContent = h('div', { class: 'mi-card mi-library-card' }, [
-          h('div', { class: 'mi-library-card-image-container' }, [
-            item.favorite
-              ? h('div', { class: 'mi-library-card-fav', title: 'Favorite' }, [text('★')])
-              : text(''),
-            currentType === 'All'
-              ? h('span', { class: 'mi-library-card-type-badge' }, [text(item.type)])
-              : text(''),
-            item.image
-              ? { type: 'image', attributes: { source: { type: 'string', value: item.image }, class: { type: 'string', value: 'mi-library-card-image' } } }
-              : h('div', { class: 'mi-library-card-placeholder' }, [text(item.type)]),
-          ]),
+          h(
+            'div',
+            {
+              class: 'mi-library-card-image-container',
+              'data-media-type': item.type,
+            },
+            [
+              item.favorite
+                ? h(
+                    'div',
+                    { class: 'mi-library-card-fav', title: 'Favorite' },
+                    [text('★')],
+                  )
+                : text(''),
+              currentType === 'All'
+                ? h('span', { class: 'mi-library-card-type-badge' }, [
+                    text(item.type),
+                  ])
+                : text(''),
+              item.image
+                ? {
+                    type: 'image',
+                    attributes: {
+                      source: { type: 'string', value: item.image },
+                      class: { type: 'string', value: 'mi-library-card-image' },
+                    },
+                  }
+                : h('div', { class: 'mi-library-card-placeholder' }, [
+                    text(item.type),
+                  ]),
+            ],
+          ),
           h('div', { class: 'mi-library-card-content' }, [
             h('div', { class: 'mi-library-card-title' }, [text(item.title)]),
             h('div', { class: 'mi-sublabel mi-library-card-rating' }, [
-              h('span', { class: `mi-status-text mi-status-${item.status.toLowerCase()}` }, [
-                text(item.status === 'Backlog' && item.backlogRank > 0 ? `Backlog #${item.backlogRank}` : item.status),
-              ]),
+              h(
+                'span',
+                {
+                  class: `mi-status-text mi-status-${item.status.toLowerCase()}`,
+                },
+                [
+                  text(
+                    item.status === 'Backlog' && item.backlogRank > 0
+                      ? `Backlog #${item.backlogRank}`
+                      : item.status,
+                  ),
+                ],
+              ),
               h('span', { class: 'mi-star-full' }, [
-                item.averageRating > 0 ? text(`${item.averageRating.toFixed(1).replace(/\.0$/, '')} ★`) : text(''),
+                item.averageRating > 0
+                  ? text(
+                      `${item.averageRating.toFixed(1).replace(/\.0$/, '')} ★`,
+                    )
+                  : text(''),
               ]),
             ]),
           ]),
@@ -269,7 +366,10 @@ class MediaLibraryGridWidget extends Widget {
 
         gridItemsNodes.push({
           type: 'link',
-          attributes: { to: { type: 'string', value: item.title }, class: { type: 'string', value: 'mi-library-card-link' } },
+          attributes: {
+            to: { type: 'string', value: item.title },
+            class: { type: 'string', value: 'mi-library-card-link' },
+          },
           children: [cardContent],
         });
       }
@@ -288,16 +388,28 @@ class MediaLibraryGridWidget extends Widget {
     const yearTiddler = '$:/state/mblackman/media-importer/library/year';
     const statusTiddler = '$:/state/mblackman/media-importer/library/status';
     const searchTiddler = '$:/temp/mblackman/media-importer/search/library';
-    const favoriteTiddler = '$:/state/mblackman/media-importer/library/favorite';
+    const favoriteTiddler =
+      '$:/state/mblackman/media-importer/library/favorite';
     const genreTiddler = '$:/state/mblackman/media-importer/library/genre';
 
-    const stateChanged = [typeTiddler, ratingTiddler, sortTiddler, yearTiddler, statusTiddler, searchTiddler, favoriteTiddler, genreTiddler].some(t => changedTiddlers[t]);
+    const stateChanged = [
+      typeTiddler,
+      ratingTiddler,
+      sortTiddler,
+      yearTiddler,
+      statusTiddler,
+      searchTiddler,
+      favoriteTiddler,
+      genreTiddler,
+    ].some(t => changedTiddlers[t]);
     const mediaChanged = Object.keys(changedTiddlers).some(t => {
       if (changedTiddlers[t]?.deleted) return true;
       const tid = this.wiki.getTiddler(t);
       return tid?.hasTag('$:/tags/media-importer/Media');
     });
-    const logsChanged = Object.keys(changedTiddlers).some(t => t.startsWith('$:/data/media-log/') || t.startsWith('$:/media-log/'));
+    const logsChanged = Object.keys(changedTiddlers).some(
+      t => t.startsWith('$:/data/media-log/') || t.startsWith('$:/media-log/'),
+    );
 
     if (stateChanged || mediaChanged || logsChanged) {
       this.refreshSelf();
@@ -311,9 +423,15 @@ class MediaLibraryWidget extends Widget {
   constructor(parseTreeNode: any, options: any) {
     super(parseTreeNode, options);
     this.addEventListener('mi-refresh-library', this.handleRefresh.bind(this));
-    this.addEventListener('mi-reset-filters', this.handleResetFilters.bind(this));
+    this.addEventListener(
+      'mi-reset-filters',
+      this.handleResetFilters.bind(this),
+    );
     this.addEventListener('mi-surprise-me', this.handleSurpriseMe.bind(this));
-    this.addEventListener('mi-toggle-mobile-filters', this.handleToggleMobileFilters.bind(this));
+    this.addEventListener(
+      'mi-toggle-mobile-filters',
+      this.handleToggleMobileFilters.bind(this),
+    );
   }
 
   handleRefresh() {
@@ -322,21 +440,67 @@ class MediaLibraryWidget extends Widget {
   }
 
   handleResetFilters() {
-    this.wiki.setText('$:/state/mblackman/media-importer/library/type', 'text', undefined, 'All');
-    this.wiki.setText('$:/state/mblackman/media-importer/library/status', 'text', undefined, 'All');
-    this.wiki.setText('$:/state/mblackman/media-importer/library/genre', 'text', undefined, 'All');
-    this.wiki.setText('$:/state/mblackman/media-importer/library/rating', 'text', undefined, 'All');
-    this.wiki.setText('$:/state/mblackman/media-importer/library/year', 'text', undefined, 'All');
-    this.wiki.setText('$:/state/mblackman/media-importer/library/favorite', 'text', undefined, 'false');
-    this.wiki.setText('$:/state/mblackman/media-importer/library/sort', 'text', undefined, 'title-asc');
-    this.wiki.setText('$:/temp/mblackman/media-importer/search/library', 'text', undefined, '');
+    this.wiki.setText(
+      '$:/state/mblackman/media-importer/library/type',
+      'text',
+      undefined,
+      'All',
+    );
+    this.wiki.setText(
+      '$:/state/mblackman/media-importer/library/status',
+      'text',
+      undefined,
+      'All',
+    );
+    this.wiki.setText(
+      '$:/state/mblackman/media-importer/library/genre',
+      'text',
+      undefined,
+      'All',
+    );
+    this.wiki.setText(
+      '$:/state/mblackman/media-importer/library/rating',
+      'text',
+      undefined,
+      'All',
+    );
+    this.wiki.setText(
+      '$:/state/mblackman/media-importer/library/year',
+      'text',
+      undefined,
+      'All',
+    );
+    this.wiki.setText(
+      '$:/state/mblackman/media-importer/library/favorite',
+      'text',
+      undefined,
+      'false',
+    );
+    this.wiki.setText(
+      '$:/state/mblackman/media-importer/library/sort',
+      'text',
+      undefined,
+      'title-asc',
+    );
+    this.wiki.setText(
+      '$:/temp/mblackman/media-importer/search/library',
+      'text',
+      undefined,
+      '',
+    );
     return false;
   }
 
   handleToggleMobileFilters() {
-    const mobileFilterState = '$:/state/mblackman/media-importer/library/mobile-filters';
+    const mobileFilterState =
+      '$:/state/mblackman/media-importer/library/mobile-filters';
     const current = this.wiki.getTiddlerText(mobileFilterState, 'closed');
-    this.wiki.setText(mobileFilterState, 'text', undefined, current === 'open' ? 'closed' : 'open');
+    this.wiki.setText(
+      mobileFilterState,
+      'text',
+      undefined,
+      current === 'open' ? 'closed' : 'open',
+    );
     return false;
   }
 
@@ -347,7 +511,9 @@ class MediaLibraryWidget extends Widget {
     const currentType = this.wiki.getTiddlerText(typeTiddler, 'All');
     const currentGenre = this.wiki.getTiddlerText(genreTiddler, 'All');
 
-    let backlog = this.wiki.filterTiddlers('[tag[$:/tags/media-importer/Media]status[Backlog]]');
+    let backlog = this.wiki.filterTiddlers(
+      '[tag[$:/tags/media-importer/Media]status[Backlog]] [tag[$:/tags/media-importer/Media]!has[status]] +[unique[]]',
+    );
 
     if (currentType !== 'All') {
       backlog = backlog.filter(title => {
@@ -360,14 +526,18 @@ class MediaLibraryWidget extends Widget {
       backlog = backlog.filter(title => {
         const t = this.wiki.getTiddler(title);
         if (!t || !t.fields.genres) return false;
-        const parsed = $tw.utils.parseStringArray(t.fields.genres as string) || [];
+        const parsed =
+          $tw.utils.parseStringArray(t.fields.genres as string) || [];
         return parsed.includes(currentGenre);
       });
     }
 
     if (backlog.length > 0) {
       const randomItem = backlog[Math.floor(Math.random() * backlog.length)];
-      this.dispatchEvent({ type: 'tm-navigate', navigateTo: randomItem } as any);
+      this.dispatchEvent({
+        type: 'tm-navigate',
+        navigateTo: randomItem,
+      } as any);
     }
     return false;
   }
@@ -381,18 +551,23 @@ class MediaLibraryWidget extends Widget {
     const yearTiddler = '$:/state/mblackman/media-importer/library/year';
     const statusTiddler = '$:/state/mblackman/media-importer/library/status';
     const searchTiddler = '$:/temp/mblackman/media-importer/search/library';
-    const favoriteTiddler = '$:/state/mblackman/media-importer/library/favorite';
+    const favoriteTiddler =
+      '$:/state/mblackman/media-importer/library/favorite';
     const genreTiddler = '$:/state/mblackman/media-importer/library/genre';
-    const mobileFilterState = '$:/state/mblackman/media-importer/library/mobile-filters';
+    const mobileFilterState =
+      '$:/state/mblackman/media-importer/library/mobile-filters';
 
     const currentType = this.wiki.getTiddlerText(typeTiddler, 'All');
     const currentStatus = this.wiki.getTiddlerText(statusTiddler, 'All');
     const currentGenre = this.wiki.getTiddlerText(genreTiddler, 'All');
     const currentRating = this.wiki.getTiddlerText(ratingTiddler, 'All');
     const currentYear = this.wiki.getTiddlerText(yearTiddler, 'All');
-    const currentFavorite = this.wiki.getTiddlerText(favoriteTiddler, 'false').trim();
+    const currentFavorite = this.wiki
+      .getTiddlerText(favoriteTiddler, 'false')
+      .trim();
     const currentSort = this.wiki.getTiddlerText(sortTiddler, 'title-asc');
-    const isMobileFiltersOpen = this.wiki.getTiddlerText(mobileFilterState, 'closed') === 'open';
+    const isMobileFiltersOpen =
+      this.wiki.getTiddlerText(mobileFilterState, 'closed') === 'open';
 
     let activeFilterCount = 0;
     if (currentType !== 'All') activeFilterCount++;
@@ -405,7 +580,9 @@ class MediaLibraryWidget extends Widget {
     // --- Filters ---
 
     // 1. Type Options
-    const typeOptions = this.wiki.filterTiddlers('[[$:/plugins/mblackman/media-importer/data/importers]indexes[]]');
+    const typeOptions = this.wiki.filterTiddlers(
+      '[[$:/plugins/mblackman/media-importer/data/importers]indexes[]]',
+    );
 
     // 2. Year Options (from both WatchLog and Daily Log)
     const yearOptions = this.wiki.filterTiddlers(
@@ -413,18 +590,26 @@ class MediaLibraryWidget extends Widget {
     );
 
     // 3. Status Options
-    const statusOptions = this.wiki.filterTiddlers('[enlist{$:/plugins/mblackman/media-importer/data/statuses}]');
+    const statusOptions = this.wiki.filterTiddlers(
+      '[enlist{$:/plugins/mblackman/media-importer/data/statuses}]',
+    );
 
     // 4. Genre Options
-    const allMedia = this.wiki.filterTiddlers('[tag[$:/tags/media-importer/Media]]');
+    const allMedia = this.wiki.filterTiddlers(
+      '[tag[$:/tags/media-importer/Media]]',
+    );
     const genreSet = new Set<string>();
     for (const title of allMedia) {
       const tiddler = this.wiki.getTiddler(title);
       if (tiddler && tiddler.fields.genres) {
-        if (currentType !== 'All' && tiddler.fields['media-type'] !== currentType) {
+        if (
+          currentType !== 'All' &&
+          tiddler.fields['media-type'] !== currentType
+        ) {
           continue;
         }
-        const parsed = $tw.utils.parseStringArray(tiddler.fields.genres as string) || [];
+        const parsed =
+          $tw.utils.parseStringArray(tiddler.fields.genres as string) || [];
         for (const g of parsed) {
           genreSet.add(g);
         }
@@ -441,11 +626,17 @@ class MediaLibraryWidget extends Widget {
       {
         type: 'link',
         attributes: {
-          to: { type: 'string', value: '$:/plugins/mblackman/media-importer/ui/media-backlog' },
+          to: {
+            type: 'string',
+            value: '$:/plugins/mblackman/media-importer/ui/media-backlog',
+          },
           class: { type: 'string', value: 'mi-btn mi-btn-sm' },
-          tooltip: { type: 'string', value: 'Open Backlog Manager to rank & prioritize media' },
+          tooltip: {
+            type: 'string',
+            value: 'Open Backlog Manager to rank & prioritize media',
+          },
         },
-        children: [text(`📋 Backlog (${backlogCount})`)],
+        children: [text(`Backlog (${backlogCount})`)],
       },
       {
         type: 'button',
@@ -459,7 +650,10 @@ class MediaLibraryWidget extends Widget {
       {
         type: 'link',
         attributes: {
-          to: { type: 'string', value: '$:/plugins/mblackman/media-importer/ui' },
+          to: {
+            type: 'string',
+            value: '$:/plugins/mblackman/media-importer/ui',
+          },
           class: { type: 'string', value: 'mi-btn mi-btn-primary mi-btn-sm' },
         },
         children: [text('+ Import Media')],
@@ -474,14 +668,26 @@ class MediaLibraryWidget extends Widget {
     ]);
 
     // --- Search & Quick Toolbar Row (Always visible above the fold on mobile & desktop!) ---
-    const activeCount = this.wiki.filterTiddlers('[tag[$:/tags/media-importer/Media]status[Active]]').length;
+    const activeCount = this.wiki.filterTiddlers(
+      '[tag[$:/tags/media-importer/Media]status[Active]]',
+    ).length;
     const isFilteringActive = currentStatus === 'Active';
 
     const quickFilterActiveButton = {
       type: 'button',
       attributes: {
-        class: { type: 'string', value: isFilteringActive ? 'mi-btn mi-btn-primary mi-btn-sm' : 'mi-btn mi-btn-sm' },
-        tooltip: { type: 'string', value: isFilteringActive ? 'Show all media statuses' : 'Filter to currently active media' },
+        class: {
+          type: 'string',
+          value: isFilteringActive
+            ? 'mi-btn mi-btn-primary mi-btn-sm'
+            : 'mi-btn mi-btn-sm',
+        },
+        tooltip: {
+          type: 'string',
+          value: isFilteringActive
+            ? 'Show all media statuses'
+            : 'Filter to currently active media',
+        },
       },
       children: [
         text(`Active (${activeCount})`),
@@ -489,7 +695,10 @@ class MediaLibraryWidget extends Widget {
           type: 'action-setfield',
           attributes: {
             $tiddler: { type: 'string', value: statusTiddler },
-            text: { type: 'string', value: isFilteringActive ? 'All' : 'Active' },
+            text: {
+              type: 'string',
+              value: isFilteringActive ? 'All' : 'Active',
+            },
           },
         },
       ],
@@ -498,7 +707,13 @@ class MediaLibraryWidget extends Widget {
     const quickSortAddedButton = {
       type: 'button',
       attributes: {
-        class: { type: 'string', value: currentSort === 'added-desc' ? 'mi-btn mi-btn-primary mi-btn-sm' : 'mi-btn mi-btn-sm' },
+        class: {
+          type: 'string',
+          value:
+            currentSort === 'added-desc'
+              ? 'mi-btn mi-btn-primary mi-btn-sm'
+              : 'mi-btn mi-btn-sm',
+        },
       },
       children: [
         text('Recently Added'),
@@ -506,7 +721,10 @@ class MediaLibraryWidget extends Widget {
           type: 'action-setfield',
           attributes: {
             $tiddler: { type: 'string', value: sortTiddler },
-            text: { type: 'string', value: currentSort === 'added-desc' ? 'title-asc' : 'added-desc' },
+            text: {
+              type: 'string',
+              value: currentSort === 'added-desc' ? 'title-asc' : 'added-desc',
+            },
           },
         },
       ],
@@ -515,7 +733,13 @@ class MediaLibraryWidget extends Widget {
     const quickSortFinishedButton = {
       type: 'button',
       attributes: {
-        class: { type: 'string', value: currentSort === 'date-desc' ? 'mi-btn mi-btn-primary mi-btn-sm' : 'mi-btn mi-btn-sm' },
+        class: {
+          type: 'string',
+          value:
+            currentSort === 'date-desc'
+              ? 'mi-btn mi-btn-primary mi-btn-sm'
+              : 'mi-btn mi-btn-sm',
+        },
       },
       children: [
         text('Recently Active'),
@@ -523,22 +747,32 @@ class MediaLibraryWidget extends Widget {
           type: 'action-setfield',
           attributes: {
             $tiddler: { type: 'string', value: sortTiddler },
-            text: { type: 'string', value: currentSort === 'date-desc' ? 'title-asc' : 'date-desc' },
+            text: {
+              type: 'string',
+              value: currentSort === 'date-desc' ? 'title-asc' : 'date-desc',
+            },
           },
         },
       ],
     } as IParseTreeNode;
 
-    const hasQuickReset = activeFilterCount > 0 || currentSort !== 'title-asc';
+    const currentSearchText = (
+      this.wiki.getTiddlerText(searchTiddler, '') || ''
+    ).trim();
+    const hasQuickReset =
+      activeFilterCount > 0 ||
+      currentSort !== 'title-asc' ||
+      Boolean(currentSearchText);
 
     const mobileFilterToggleButton = {
       type: 'button',
       attributes: {
         class: {
           type: 'string',
-          value: isMobileFiltersOpen || activeFilterCount > 0
-            ? 'mi-btn mi-btn-active-subtle mi-btn-sm mi-mobile-filter-toggle'
-            : 'mi-btn mi-btn-sm mi-mobile-filter-toggle',
+          value:
+            isMobileFiltersOpen || activeFilterCount > 0
+              ? 'mi-btn mi-btn-active-subtle mi-btn-sm mi-mobile-filter-toggle'
+              : 'mi-btn mi-btn-sm mi-mobile-filter-toggle',
         },
         message: { type: 'string', value: 'mi-toggle-mobile-filters' },
       },
@@ -558,7 +792,10 @@ class MediaLibraryWidget extends Widget {
           attributes: {
             tiddler: { type: 'string', value: searchTiddler },
             tag: { type: 'string', value: 'input' },
-            placeholder: { type: 'string', value: 'Search library by title...' },
+            placeholder: {
+              type: 'string',
+              value: 'Search library by title...',
+            },
             default: { type: 'string', value: '' },
             class: { type: 'string', value: 'mi-input' },
           },
@@ -572,27 +809,33 @@ class MediaLibraryWidget extends Widget {
         quickSortFinishedButton,
         hasQuickReset
           ? ({
-            type: 'button',
-            attributes: {
-              class: { type: 'string', value: 'mi-btn mi-btn-sm' },
-              message: { type: 'string', value: 'mi-reset-filters' },
-              tooltip: { type: 'string', value: 'Reset all filters and search' },
-            },
-            children: [text('Reset')],
-          } as IParseTreeNode)
+              type: 'button',
+              attributes: {
+                class: { type: 'string', value: 'mi-btn mi-btn-sm' },
+                message: { type: 'string', value: 'mi-reset-filters' },
+                tooltip: {
+                  type: 'string',
+                  value: 'Reset all filters and search',
+                },
+              },
+              children: [text('Reset')],
+            } as IParseTreeNode)
           : text(''),
       ]),
     ]);
 
     // Helper for Select Options
-    const createOption = (value: string, label: string) => h('option', { value }, [text(label)]);
+    const createOption = (value: string, label: string) =>
+      h('option', { value }, [text(label)]);
 
     // Type Select
     const allCount = allMedia.length;
     const typeSelectChildren = [
       createOption('All', `All Types (${allCount})`),
       ...typeOptions.map(t => {
-        const count = this.wiki.filterTiddlers(`[tag[$:/tags/media-importer/Media]media-type[${t}]]`).length;
+        const count = this.wiki.filterTiddlers(
+          `[tag[$:/tags/media-importer/Media]media-type[${t}]]`,
+        ).length;
         return createOption(t, `${t} (${count})`);
       }),
     ];
@@ -601,7 +844,11 @@ class MediaLibraryWidget extends Widget {
       h('span', { class: 'mi-label' }, [text('Type')]),
       {
         type: 'select',
-        attributes: { tiddler: { type: 'string', value: typeTiddler }, default: { type: 'string', value: 'All' }, class: { type: 'string', value: 'mi-input' } },
+        attributes: {
+          tiddler: { type: 'string', value: typeTiddler },
+          default: { type: 'string', value: 'All' },
+          class: { type: 'string', value: 'mi-input' },
+        },
         children: typeSelectChildren,
       },
     ]);
@@ -610,9 +857,12 @@ class MediaLibraryWidget extends Widget {
     const statusSelectChildren = [
       createOption('All', `All Statuses (${allCount})`),
       ...statusOptions.map(s => {
-        const count = s === 'Backlog'
-          ? backlogCount
-          : this.wiki.filterTiddlers(`[tag[$:/tags/media-importer/Media]status[${s}]]`).length;
+        const count =
+          s === 'Backlog'
+            ? backlogCount
+            : this.wiki.filterTiddlers(
+                `[tag[$:/tags/media-importer/Media]status[${s}]]`,
+              ).length;
         return createOption(s, `${s} (${count})`);
       }),
     ];
@@ -620,18 +870,29 @@ class MediaLibraryWidget extends Widget {
       h('span', { class: 'mi-label' }, [text('Status')]),
       {
         type: 'select',
-        attributes: { tiddler: { type: 'string', value: statusTiddler }, default: { type: 'string', value: 'All' }, class: { type: 'string', value: 'mi-input' } },
+        attributes: {
+          tiddler: { type: 'string', value: statusTiddler },
+          default: { type: 'string', value: 'All' },
+          class: { type: 'string', value: 'mi-input' },
+        },
         children: statusSelectChildren,
       },
     ]);
 
     // Genre Select
-    const genreSelectChildren = [createOption('All', 'All Genres'), ...genreOptions.map(g => createOption(g, g.replace(/_/g, ' ')))];
+    const genreSelectChildren = [
+      createOption('All', 'All Genres'),
+      ...genreOptions.map(g => createOption(g, g.replace(/_/g, ' '))),
+    ];
     const genreSelect = h('div', { class: 'mi-filter-group' }, [
       h('span', { class: 'mi-label' }, [text('Genre')]),
       {
         type: 'select',
-        attributes: { tiddler: { type: 'string', value: genreTiddler }, default: { type: 'string', value: 'All' }, class: { type: 'string', value: 'mi-input' } },
+        attributes: {
+          tiddler: { type: 'string', value: genreTiddler },
+          default: { type: 'string', value: 'All' },
+          class: { type: 'string', value: 'mi-input' },
+        },
         children: genreSelectChildren,
       },
     ]);
@@ -641,7 +902,11 @@ class MediaLibraryWidget extends Widget {
       h('span', { class: 'mi-label' }, [text('Rating')]),
       {
         type: 'select',
-        attributes: { tiddler: { type: 'string', value: ratingTiddler }, default: { type: 'string', value: 'All' }, class: { type: 'string', value: 'mi-input' } },
+        attributes: {
+          tiddler: { type: 'string', value: ratingTiddler },
+          default: { type: 'string', value: 'All' },
+          class: { type: 'string', value: 'mi-input' },
+        },
         children: [
           createOption('All', 'All Ratings'),
           createOption('5', '★★★★★ (5)'),
@@ -655,12 +920,19 @@ class MediaLibraryWidget extends Widget {
     ]);
 
     // Year Select
-    const yearSelectChildren = [createOption('All', 'All Years'), ...yearOptions.map(y => createOption(y, y))];
+    const yearSelectChildren = [
+      createOption('All', 'All Years'),
+      ...yearOptions.map(y => createOption(y, y)),
+    ];
     const yearSelect = h('div', { class: 'mi-filter-group' }, [
       h('span', { class: 'mi-label' }, [text('Year Active')]),
       {
         type: 'select',
-        attributes: { tiddler: { type: 'string', value: yearTiddler }, default: { type: 'string', value: 'All' }, class: { type: 'string', value: 'mi-input' } },
+        attributes: {
+          tiddler: { type: 'string', value: yearTiddler },
+          default: { type: 'string', value: 'All' },
+          class: { type: 'string', value: 'mi-input' },
+        },
         children: yearSelectChildren,
       },
     ]);
@@ -670,33 +942,64 @@ class MediaLibraryWidget extends Widget {
       h('span', { class: 'mi-label' }, [text('Favorites')]),
       {
         type: 'list',
-        attributes: { filter: { type: 'string', value: `[title[${favoriteTiddler}]get[text]else[false]match[true]]` }, variable: { type: 'string', value: 'ignore' } },
-        children: [{
-          type: 'button',
-          attributes: {
-            class: { type: 'string', value: 'mi-input mi-fav-filter-btn mi-fav-filter-active' },
+        attributes: {
+          filter: {
+            type: 'string',
+            value: `[title[${favoriteTiddler}]get[text]else[false]match[true]]`,
           },
-          children: [
-            text('Favorites Only'),
-            h('span', { class: 'mi-star-full' }, [text('★')]),
-            { type: 'action-setfield', attributes: { $tiddler: { type: 'string', value: favoriteTiddler }, text: { type: 'string', value: 'false' } } },
-          ],
-        }],
+          variable: { type: 'string', value: 'ignore' },
+        },
+        children: [
+          {
+            type: 'button',
+            attributes: {
+              class: {
+                type: 'string',
+                value: 'mi-input mi-fav-filter-btn mi-fav-filter-active',
+              },
+            },
+            children: [
+              text('Favorites Only'),
+              h('span', { class: 'mi-star-full' }, [text('★')]),
+              {
+                type: 'action-setfield',
+                attributes: {
+                  $tiddler: { type: 'string', value: favoriteTiddler },
+                  text: { type: 'string', value: 'false' },
+                },
+              },
+            ],
+          },
+        ],
       },
       {
         type: 'list',
-        attributes: { filter: { type: 'string', value: `[title[${favoriteTiddler}]get[text]else[false]!match[true]]` }, variable: { type: 'string', value: 'ignore' } },
-        children: [{
-          type: 'button',
-          attributes: {
-            class: { type: 'string', value: 'mi-input mi-fav-filter-btn' },
+        attributes: {
+          filter: {
+            type: 'string',
+            value: `[title[${favoriteTiddler}]get[text]else[false]!match[true]]`,
           },
-          children: [
-            text('Show Favorites'),
-            h('span', { class: 'mi-star-inactive' }, [text('☆')]),
-            { type: 'action-setfield', attributes: { $tiddler: { type: 'string', value: favoriteTiddler }, text: { type: 'string', value: 'true' } } },
-          ],
-        }],
+          variable: { type: 'string', value: 'ignore' },
+        },
+        children: [
+          {
+            type: 'button',
+            attributes: {
+              class: { type: 'string', value: 'mi-input mi-fav-filter-btn' },
+            },
+            children: [
+              text('Show Favorites'),
+              h('span', { class: 'mi-star-inactive' }, [text('☆')]),
+              {
+                type: 'action-setfield',
+                attributes: {
+                  $tiddler: { type: 'string', value: favoriteTiddler },
+                  text: { type: 'string', value: 'true' },
+                },
+              },
+            ],
+          },
+        ],
       },
     ]);
 
@@ -705,7 +1008,11 @@ class MediaLibraryWidget extends Widget {
       h('span', { class: 'mi-label' }, [text('Sort by')]),
       {
         type: 'select',
-        attributes: { tiddler: { type: 'string', value: sortTiddler }, default: { type: 'string', value: 'title-asc' }, class: { type: 'string', value: 'mi-input' } },
+        attributes: {
+          tiddler: { type: 'string', value: sortTiddler },
+          default: { type: 'string', value: 'title-asc' },
+          class: { type: 'string', value: 'mi-input' },
+        },
         children: [
           createOption('title-asc', 'Title (A-Z)'),
           createOption('title-desc', 'Title (Z-A)'),
@@ -764,15 +1071,18 @@ class MediaLibraryWidget extends Widget {
   }
 
   refresh(changedTiddlers: IChangedTiddlers) {
-    const importersTiddler = '$:/plugins/mblackman/media-importer/data/importers';
+    const importersTiddler =
+      '$:/plugins/mblackman/media-importer/data/importers';
     const typeTiddler = '$:/state/mblackman/media-importer/library/type';
     const statusTiddler = '$:/state/mblackman/media-importer/library/status';
     const genreTiddler = '$:/state/mblackman/media-importer/library/genre';
     const ratingTiddler = '$:/state/mblackman/media-importer/library/rating';
     const yearTiddler = '$:/state/mblackman/media-importer/library/year';
-    const favoriteTiddler = '$:/state/mblackman/media-importer/library/favorite';
+    const favoriteTiddler =
+      '$:/state/mblackman/media-importer/library/favorite';
     const sortTiddler = '$:/state/mblackman/media-importer/library/sort';
-    const mobileFilterState = '$:/state/mblackman/media-importer/library/mobile-filters';
+    const mobileFilterState =
+      '$:/state/mblackman/media-importer/library/mobile-filters';
 
     const stateChanged = [
       importersTiddler,
@@ -792,7 +1102,9 @@ class MediaLibraryWidget extends Widget {
       return tid?.hasTag('$:/tags/media-importer/Media');
     });
 
-    const logsChanged = Object.keys(changedTiddlers).some(t => t.startsWith('$:/data/media-log/') || t.startsWith('$:/media-log/'));
+    const logsChanged = Object.keys(changedTiddlers).some(
+      t => t.startsWith('$:/data/media-log/') || t.startsWith('$:/media-log/'),
+    );
 
     if (stateChanged || mediaChanged || logsChanged) {
       this.refreshSelf();

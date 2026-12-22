@@ -13,7 +13,11 @@ import { IChangedTiddlers, IParseTreeNode } from 'tiddlywiki';
 
 declare const $tw: any;
 
-const h = (tag: string, attributes: Record<string, string | undefined> = {}, children: IParseTreeNode[] = []): IParseTreeNode => {
+const h = (
+  tag: string,
+  attributes: Record<string, string | undefined> = {},
+  children: IParseTreeNode[] = [],
+): IParseTreeNode => {
   const attributes_: Record<string, any> = {};
   for (const key in attributes) {
     if (attributes[key] !== undefined) {
@@ -23,7 +27,10 @@ const h = (tag: string, attributes: Record<string, string | undefined> = {}, chi
   return { type: 'element', tag, attributes: attributes_, children };
 };
 
-const text = (string_: string): IParseTreeNode => ({ type: 'text', text: string_ });
+const text = (string_: string): IParseTreeNode => ({
+  type: 'text',
+  text: string_,
+});
 
 export type CommitmentBucket = 'Quick' | 'Standard' | 'Long' | 'Unknown';
 
@@ -51,7 +58,9 @@ interface BacklogItemModel {
 
 function cleanCreatorField(raw: string): string {
   if (!raw || raw === '[[Unknown]]' || raw === 'unknown') return '';
-  const parsed: string[] = ($tw.utils && $tw.utils.parseStringArray(raw)) || [raw];
+  const parsed: string[] = ($tw.utils && $tw.utils.parseStringArray(raw)) || [
+    raw,
+  ];
   return parsed
     .map(item => item.replace(/_/g, ' ').trim())
     .filter(Boolean)
@@ -60,7 +69,8 @@ function cleanCreatorField(raw: string): string {
 }
 
 function extractCreator(fields: Record<string, any>): string {
-  const raw = (fields.author as string) ||
+  const raw =
+    (fields.author as string) ||
     (fields.director as string) ||
     (fields.creator as string) ||
     (fields.developers as string) ||
@@ -71,61 +81,89 @@ function extractCreator(fields: Record<string, any>): string {
 }
 
 function stripHtmlTags(raw: string): string {
-  return raw.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  return raw
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
-function computeLengthAndCommitment(fields: Record<string, any>): { label: string; bucket: CommitmentBucket } {
-  const explicitCommitment = ((fields['backlog-commitment'] as string) || '').trim() as CommitmentBucket;
+function computeLengthAndCommitment(fields: Record<string, any>): {
+  label: string;
+  bucket: CommitmentBucket;
+} {
+  const explicitCommitment = (
+    (fields['backlog-commitment'] as string) || ''
+  ).trim() as CommitmentBucket;
   const type = (fields['media-type'] as string) || '';
 
   if (type === 'Movie') {
     const mins = parseInt((fields.runtime as string) || '0', 10);
     if (mins > 0) {
-      const bucket: CommitmentBucket = explicitCommitment || (mins <= 100 ? 'Quick' : mins <= 140 ? 'Standard' : 'Long');
+      const bucket: CommitmentBucket =
+        explicitCommitment ||
+        (mins <= 100 ? 'Quick' : mins <= 140 ? 'Standard' : 'Long');
       return { label: `${mins} min`, bucket };
     }
   } else if (type === 'Book') {
     const pages = parseInt((fields.pages as string) || '0', 10);
     if (pages > 0) {
-      const bucket: CommitmentBucket = explicitCommitment || (pages <= 250 ? 'Quick' : pages <= 450 ? 'Standard' : 'Long');
+      const bucket: CommitmentBucket =
+        explicitCommitment ||
+        (pages <= 250 ? 'Quick' : pages <= 450 ? 'Standard' : 'Long');
       return { label: `${pages} pages`, bucket };
     }
   } else if (type === 'TV Show') {
     const episodes = parseInt((fields.episodes as string) || '0', 10);
     const seasons = parseInt((fields.seasons as string) || '0', 10);
     if (episodes > 0) {
-      const bucket: CommitmentBucket = explicitCommitment || (episodes <= 12 ? 'Quick' : episodes <= 40 ? 'Standard' : 'Long');
-      const label = seasons > 0 ? `${seasons}S • ${episodes} ep` : `${episodes} ep`;
+      const bucket: CommitmentBucket =
+        explicitCommitment ||
+        (episodes <= 12 ? 'Quick' : episodes <= 40 ? 'Standard' : 'Long');
+      const label =
+        seasons > 0 ? `${seasons}S • ${episodes} ep` : `${episodes} ep`;
       return { label, bucket };
     }
   } else if (type === 'Manga') {
     const volumes = parseInt((fields.volumes as string) || '0', 10);
     if (volumes > 0) {
-      const bucket: CommitmentBucket = explicitCommitment || (volumes <= 5 ? 'Quick' : volumes <= 20 ? 'Standard' : 'Long');
+      const bucket: CommitmentBucket =
+        explicitCommitment ||
+        (volumes <= 5 ? 'Quick' : volumes <= 20 ? 'Standard' : 'Long');
       return { label: `${volumes} vol`, bucket };
     }
   } else if (type === 'Comic') {
     const issues = parseInt((fields.count_of_issues as string) || '0', 10);
     if (issues > 0) {
-      const bucket: CommitmentBucket = explicitCommitment || (issues <= 6 ? 'Quick' : issues <= 24 ? 'Standard' : 'Long');
+      const bucket: CommitmentBucket =
+        explicitCommitment ||
+        (issues <= 6 ? 'Quick' : issues <= 24 ? 'Standard' : 'Long');
       return { label: `${issues} issues`, bucket };
     }
   } else if (type === 'Music') {
     const tracks = parseInt((fields.tracks as string) || '0', 10);
     if (tracks > 0) {
-      const bucket: CommitmentBucket = explicitCommitment || (tracks <= 8 ? 'Quick' : tracks <= 16 ? 'Standard' : 'Long');
+      const bucket: CommitmentBucket =
+        explicitCommitment ||
+        (tracks <= 8 ? 'Quick' : tracks <= 16 ? 'Standard' : 'Long');
       return { label: `${tracks} tracks`, bucket };
     }
   }
 
-  if (explicitCommitment && (explicitCommitment === 'Quick' || explicitCommitment === 'Standard' || explicitCommitment === 'Long')) {
+  if (
+    explicitCommitment &&
+    (explicitCommitment === 'Quick' ||
+      explicitCommitment === 'Standard' ||
+      explicitCommitment === 'Long')
+  ) {
     return { label: explicitCommitment, bucket: explicitCommitment };
   }
   return { label: '', bucket: 'Unknown' };
 }
 
 function getAvailableMediaTypes(wiki: any): string[] {
-  const importerTypes: string[] = wiki.filterTiddlers('[[$:/plugins/mblackman/media-importer/data/importers]indexes[]]');
+  const importerTypes: string[] = wiki.filterTiddlers(
+    '[[$:/plugins/mblackman/media-importer/data/importers]indexes[]]',
+  );
   const customTypes: string[] = wiki.filterTiddlers(
     '[tag[$:/tags/media-importer/Media]has[media-type]each[media-type]get[media-type]]',
   );
@@ -147,7 +185,9 @@ function resolveBacklogType(wiki: any): string {
     '[tag[$:/tags/media-importer/Media]status[Backlog]] [tag[$:/tags/media-importer/Media]!has[status]] +[unique[]]',
   );
   const populated = typeOptions.find((t: string) =>
-    backlogTitles.some((title: string) => wiki.getTiddler(title)?.fields['media-type'] === t),
+    backlogTitles.some(
+      (title: string) => wiki.getTiddler(title)?.fields['media-type'] === t,
+    ),
   );
 
   return populated || typeOptions[0] || 'Book';
@@ -160,10 +200,15 @@ function buildBacklogModel(wiki: any, title: string): BacklogItemModel {
   const rank = Number.isFinite(rawRank) && rawRank > 0 ? rawRank : 0;
 
   const onlineRating = parseFloat((fields.onlineRating as string) || '0') || 0;
-  const { label: lengthLabel, bucket: commitment } = computeLengthAndCommitment(fields);
+  const { label: lengthLabel, bucket: commitment } =
+    computeLengthAndCommitment(fields);
 
   const year = fields.year && fields.year !== '0000' ? String(fields.year) : '';
-  const englishTitle = ((fields.englishTitle as string) || (fields.book_title as string) || '').trim();
+  const englishTitle = (
+    (fields.englishTitle as string) ||
+    (fields.book_title as string) ||
+    ''
+  ).trim();
   const displayTitle = englishTitle || title.replace(/\s*\(\d{4}\)$/, '');
 
   return {
@@ -175,7 +220,10 @@ function buildBacklogModel(wiki: any, title: string): BacklogItemModel {
     image: (fields.image as string) || '',
     year,
     creator: extractCreator(fields),
-    genres: ($tw.utils && $tw.utils.parseStringArray((fields.genres as string) || '')) || [],
+    genres:
+      ($tw.utils &&
+        $tw.utils.parseStringArray((fields.genres as string) || '')) ||
+      [],
     onlineRating,
     created: (fields.created as Date) || new Date(0),
     favorite: fields.favorite === 'yes',
@@ -184,12 +232,17 @@ function buildBacklogModel(wiki: any, title: string): BacklogItemModel {
     source: ((fields['backlog-source'] as string) || '').trim(),
     lengthLabel,
     commitment,
-    plot: stripHtmlTags(((fields.plot as string) || (fields.description as string) || '').trim()),
+    plot: stripHtmlTags(
+      ((fields.plot as string) || (fields.description as string) || '').trim(),
+    ),
     batchSelected: fields['backlog_selected'] === 'yes',
   };
 }
 
-function sortBacklogItems(items: BacklogItemModel[], sortMode: string): BacklogItemModel[] {
+function sortBacklogItems(
+  items: BacklogItemModel[],
+  sortMode: string,
+): BacklogItemModel[] {
   const copy = items.slice();
   copy.sort((a, b) => {
     switch (sortMode) {
@@ -201,7 +254,8 @@ function sortBacklogItems(items: BacklogItemModel[], sortMode: string): BacklogI
         return a.title.localeCompare(b.title);
       }
       case 'rating-desc':
-        if (b.onlineRating !== a.onlineRating) return b.onlineRating - a.onlineRating;
+        if (b.onlineRating !== a.onlineRating)
+          return b.onlineRating - a.onlineRating;
         return a.title.localeCompare(b.title);
       case 'added-asc':
         return a.created.getTime() - b.created.getTime();
@@ -255,10 +309,12 @@ class MediaBacklogListWidget extends Widget {
 
   private computeStructuralSignature(): string {
     const genreTiddler = '$:/state/mblackman/media-importer/backlog/genre';
-    const commitmentTiddler = '$:/state/mblackman/media-importer/backlog/commitment';
+    const commitmentTiddler =
+      '$:/state/mblackman/media-importer/backlog/commitment';
     const sortTiddler = '$:/state/mblackman/media-importer/backlog/sort';
     const searchTiddler = '$:/temp/mblackman/media-importer/search/backlog';
-    const spotlightTiddler = '$:/temp/mblackman/media-importer/backlog/spotlight';
+    const spotlightTiddler =
+      '$:/temp/mblackman/media-importer/backlog/spotlight';
 
     const stateValues = [
       resolveBacklogType(this.wiki),
@@ -269,11 +325,16 @@ class MediaBacklogListWidget extends Widget {
       this.wiki.getTiddlerText(spotlightTiddler, ''),
     ].join('|');
 
-    const backlogTitles = this.wiki.filterTiddlers('[tag[$:/tags/media-importer/Media]status[Backlog]] [tag[$:/tags/media-importer/Media]!has[status]]');
+    const backlogTitles = this.wiki.filterTiddlers(
+      '[tag[$:/tags/media-importer/Media]status[Backlog]] [tag[$:/tags/media-importer/Media]!has[status]]',
+    );
     const itemSignatures = backlogTitles.map((title: string) => {
       const t = this.wiki.getTiddler(title);
       const f: Record<string, any> = t?.fields || {};
-      const drawerState = this.wiki.getTiddlerText(`$:/temp/mblackman/media-importer/backlog-drawer/${title}`, 'closed');
+      const drawerState = this.wiki.getTiddlerText(
+        `$:/temp/mblackman/media-importer/backlog-drawer/${title}`,
+        'closed',
+      );
       return [
         title,
         f.status || 'Backlog',
@@ -284,7 +345,9 @@ class MediaBacklogListWidget extends Widget {
         f.image || '',
         f['backlog_selected'] || '',
         drawerState,
-        drawerState === 'closed' ? `${f['backlog-notes'] || ''}~${f['backlog-source'] || ''}` : 'editing',
+        drawerState === 'closed'
+          ? `${f['backlog-notes'] || ''}~${f['backlog-source'] || ''}`
+          : 'editing',
       ].join(':');
     });
 
@@ -301,14 +364,21 @@ class MediaBacklogListWidget extends Widget {
 
   private attachDragListeners(wrapper: HTMLElement) {
     const clearDragClasses = () => {
-      const highlighted = wrapper.querySelectorAll('.mi-backlog-row-dragover, .mi-backlog-row-dragging');
+      const highlighted = wrapper.querySelectorAll(
+        '.mi-backlog-row-dragover, .mi-backlog-row-dragging',
+      );
       for (let index = 0; index < highlighted.length; index++) {
-        highlighted[index].classList.remove('mi-backlog-row-dragover', 'mi-backlog-row-dragging');
+        highlighted[index].classList.remove(
+          'mi-backlog-row-dragover',
+          'mi-backlog-row-dragging',
+        );
       }
     };
 
     wrapper.addEventListener('dragstart', (event: DragEvent) => {
-      const target = (event.target as HTMLElement | null)?.closest?.('.mi-backlog-row[data-media-title]') as HTMLElement | null;
+      const target = (event.target as HTMLElement | null)?.closest?.(
+        '.mi-backlog-row[data-media-title]',
+      ) as HTMLElement | null;
       if (!target) return;
       const mediaTitle = target.getAttribute('data-media-title') || '';
       if (!mediaTitle) return;
@@ -322,7 +392,9 @@ class MediaBacklogListWidget extends Widget {
 
     wrapper.addEventListener('dragover', (event: DragEvent) => {
       if (!this.draggedTitle) return;
-      const target = (event.target as HTMLElement | null)?.closest?.('.mi-backlog-row[data-media-title]') as HTMLElement | null;
+      const target = (event.target as HTMLElement | null)?.closest?.(
+        '.mi-backlog-row[data-media-title]',
+      ) as HTMLElement | null;
       if (!target) return;
       const overTitle = target.getAttribute('data-media-title') || '';
       if (!overTitle || overTitle === this.draggedTitle) return;
@@ -340,7 +412,9 @@ class MediaBacklogListWidget extends Widget {
     });
 
     wrapper.addEventListener('dragleave', (event: DragEvent) => {
-      const target = (event.target as HTMLElement | null)?.closest?.('.mi-backlog-row[data-media-title]') as HTMLElement | null;
+      const target = (event.target as HTMLElement | null)?.closest?.(
+        '.mi-backlog-row[data-media-title]',
+      ) as HTMLElement | null;
       if (target && !target.contains(event.relatedTarget as Node | null)) {
         target.classList.remove('mi-backlog-row-dragover');
       }
@@ -352,11 +426,14 @@ class MediaBacklogListWidget extends Widget {
     });
 
     wrapper.addEventListener('drop', (event: DragEvent) => {
-      const sourceTitle = this.draggedTitle || event.dataTransfer?.getData('text/plain') || '';
+      const sourceTitle =
+        this.draggedTitle || event.dataTransfer?.getData('text/plain') || '';
       this.draggedTitle = '';
       clearDragClasses();
       if (!sourceTitle) return;
-      const target = (event.target as HTMLElement | null)?.closest?.('.mi-backlog-row[data-media-title]') as HTMLElement | null;
+      const target = (event.target as HTMLElement | null)?.closest?.(
+        '.mi-backlog-row[data-media-title]',
+      ) as HTMLElement | null;
       if (!target) return;
       const targetTitle = target.getAttribute('data-media-title') || '';
       if (!targetTitle || targetTitle === sourceTitle) return;
@@ -371,24 +448,33 @@ class MediaBacklogListWidget extends Widget {
 
   execute() {
     const genreTiddler = '$:/state/mblackman/media-importer/backlog/genre';
-    const commitmentTiddler = '$:/state/mblackman/media-importer/backlog/commitment';
+    const commitmentTiddler =
+      '$:/state/mblackman/media-importer/backlog/commitment';
     const sortTiddler = '$:/state/mblackman/media-importer/backlog/sort';
     const searchTiddler = '$:/temp/mblackman/media-importer/search/backlog';
-    const spotlightTiddler = '$:/temp/mblackman/media-importer/backlog/spotlight';
+    const spotlightTiddler =
+      '$:/temp/mblackman/media-importer/backlog/spotlight';
 
     const currentType = resolveBacklogType(this.wiki);
     const currentGenre = this.wiki.getTiddlerText(genreTiddler, 'All');
-    const currentCommitment = this.wiki.getTiddlerText(commitmentTiddler, 'All');
+    const currentCommitment = this.wiki.getTiddlerText(
+      commitmentTiddler,
+      'All',
+    );
     const currentSort = this.wiki.getTiddlerText(sortTiddler, 'rank-asc');
     const currentSearch = this.wiki.getTiddlerText(searchTiddler, '');
-    const spotlightTitle = (this.wiki.getTiddlerText(spotlightTiddler, '') || '').trim();
+    const spotlightTitle = (
+      this.wiki.getTiddlerText(spotlightTiddler, '') || ''
+    ).trim();
 
     this.lastStructuralSignature = this.computeStructuralSignature();
 
     const rawBacklogTitles = this.wiki.filterTiddlers(
       '[tag[$:/tags/media-importer/Media]status[Backlog]] [tag[$:/tags/media-importer/Media]!has[status]] +[unique[]]',
     );
-    const allBacklogItems = rawBacklogTitles.map((t: string) => buildBacklogModel(this.wiki, t));
+    const allBacklogItems = rawBacklogTitles.map((t: string) =>
+      buildBacklogModel(this.wiki, t),
+    );
     const filteredItems = filterBacklogItems(
       allBacklogItems,
       currentType,
@@ -405,58 +491,124 @@ class MediaBacklogListWidget extends Widget {
       const spotTiddler = this.wiki.getTiddler(spotlightTitle);
       if (
         spotTiddler &&
-        (spotTiddler.fields.status === 'Backlog' || !spotTiddler.fields.status) &&
-        (!spotTiddler.fields['media-type'] || spotTiddler.fields['media-type'] === currentType)
+        (spotTiddler.fields.status === 'Backlog' ||
+          !spotTiddler.fields.status) &&
+        (!spotTiddler.fields['media-type'] ||
+          spotTiddler.fields['media-type'] === currentType)
       ) {
         const spotItem = buildBacklogModel(this.wiki, spotlightTitle);
         children.push(
           h('div', { class: 'mi-card mi-backlog-spotlight' }, [
             h('div', { class: 'mi-backlog-spotlight-header' }, [
-              h('span', { class: 'mi-backlog-spotlight-badge' }, [text('🎲 Recommended Next Up')]),
+              h('span', { class: 'mi-backlog-spotlight-badge' }, [
+                text('🎲 Recommended Next Up'),
+              ]),
               {
                 type: 'button',
                 attributes: {
-                  class: { type: 'string', value: 'tc-btn-invisible mi-banner-dismiss-btn' },
+                  class: {
+                    type: 'string',
+                    value: 'tc-btn-invisible mi-banner-dismiss-btn',
+                  },
                   tooltip: { type: 'string', value: 'Dismiss recommendation' },
-                  'aria-label': { type: 'string', value: 'Dismiss recommendation' },
+                  'aria-label': {
+                    type: 'string',
+                    value: 'Dismiss recommendation',
+                  },
                 },
                 children: [
                   text('×'),
-                  { type: 'action-deletetiddler', attributes: { $tiddler: { type: 'string', value: spotlightTiddler } } },
+                  {
+                    type: 'action-deletetiddler',
+                    attributes: {
+                      $tiddler: { type: 'string', value: spotlightTiddler },
+                    },
+                  },
                 ],
               },
             ]),
             h('div', { class: 'mi-backlog-spotlight-body' }, [
-              h('div', { class: 'mi-backlog-poster mi-backlog-spotlight-thumb' }, [
-                spotItem.image
-                  ? { type: 'image', attributes: { source: { type: 'string', value: spotItem.image }, class: { type: 'string', value: 'mi-search-result-img' } } }
-                  : h('div', { class: 'mi-search-result-placeholder' }, [text(spotItem.type)]),
-              ]),
+              h(
+                'div',
+                { class: 'mi-backlog-poster mi-backlog-spotlight-thumb' },
+                [
+                  spotItem.image
+                    ? {
+                        type: 'image',
+                        attributes: {
+                          source: { type: 'string', value: spotItem.image },
+                          class: {
+                            type: 'string',
+                            value: 'mi-search-result-img',
+                          },
+                        },
+                      }
+                    : h('div', { class: 'mi-search-result-placeholder' }, [
+                        text(spotItem.type),
+                      ]),
+                ],
+              ),
               h('div', { class: 'mi-backlog-spotlight-info' }, [
                 h('div', { class: 'mi-backlog-title-group' }, [
-                  spotItem.rank > 0 ? h('span', { class: 'mi-backlog-rank-badge mi-backlog-rank-badge-ranked' }, [text(`#${spotItem.rank}`)]) : text(''),
+                  spotItem.rank > 0
+                    ? h(
+                        'span',
+                        {
+                          class:
+                            'mi-backlog-rank-badge mi-backlog-rank-badge-ranked',
+                        },
+                        [text(`#${spotItem.rank}`)],
+                      )
+                    : text(''),
                   {
                     type: 'link',
-                    attributes: { to: { type: 'string', value: spotItem.title }, class: { type: 'string', value: 'mi-backlog-item-link' } },
-                    children: [h('span', { class: 'mi-backlog-item-title' }, [text(spotItem.displayTitle)])],
+                    attributes: {
+                      to: { type: 'string', value: spotItem.title },
+                      class: { type: 'string', value: 'mi-backlog-item-link' },
+                    },
+                    children: [
+                      h('span', { class: 'mi-backlog-item-title' }, [
+                        text(spotItem.displayTitle),
+                      ]),
+                    ],
                   },
-                  spotItem.year ? h('span', { class: 'mi-backlog-item-year' }, [text(`(${spotItem.year})`)]) : text(''),
+                  spotItem.year
+                    ? h('span', { class: 'mi-backlog-item-year' }, [
+                        text(`(${spotItem.year})`),
+                      ])
+                    : text(''),
                 ]),
-                spotItem.creator ? h('div', { class: 'mi-backlog-creator' }, [text(`by ${spotItem.creator}`)]) : text(''),
+                spotItem.creator
+                  ? h('div', { class: 'mi-backlog-creator' }, [
+                      text(`by ${spotItem.creator}`),
+                    ])
+                  : text(''),
                 spotItem.notes || spotItem.source
                   ? h('div', { class: 'mi-backlog-note-preview' }, [
-                    spotItem.source ? h('span', { class: 'mi-backlog-source-tag' }, [text(`📌 ${spotItem.source}`)]) : text(''),
-                    text(spotItem.notes || 'Recommended for your queue'),
-                  ])
+                      spotItem.source
+                        ? h('span', { class: 'mi-backlog-source-tag' }, [
+                            text(`📌 ${spotItem.source}`),
+                          ])
+                        : text(''),
+                      text(spotItem.notes || 'Recommended for your queue'),
+                    ])
                   : spotItem.plot
-                  ? h('div', { class: 'mi-backlog-plot-snippet' }, [text(spotItem.plot)])
-                  : text(''),
+                    ? h('div', { class: 'mi-backlog-plot-snippet' }, [
+                        text(spotItem.plot),
+                      ])
+                    : text(''),
                 h('div', { class: 'mi-backlog-spotlight-actions' }, [
                   {
                     type: 'button',
                     attributes: {
-                      class: { type: 'string', value: 'mi-btn mi-btn-primary mi-btn-sm' },
-                      message: { type: 'string', value: 'mi-backlog-start-now' },
+                      class: {
+                        type: 'string',
+                        value: 'mi-btn mi-btn-primary mi-btn-sm',
+                      },
+                      message: {
+                        type: 'string',
+                        value: 'mi-backlog-start-now',
+                      },
                       param: { type: 'string', value: spotItem.title },
                     },
                     children: [text('▶ Start Now')],
@@ -465,7 +617,10 @@ class MediaBacklogListWidget extends Widget {
                     type: 'button',
                     attributes: {
                       class: { type: 'string', value: 'mi-btn mi-btn-sm' },
-                      message: { type: 'string', value: 'mi-backlog-pick-next' },
+                      message: {
+                        type: 'string',
+                        value: 'mi-backlog-pick-next',
+                      },
                     },
                     children: [text('🎲 Roll Another')],
                   },
@@ -496,32 +651,54 @@ class MediaBacklogListWidget extends Widget {
             {
               type: 'button',
               attributes: {
-                class: { type: 'string', value: 'tc-btn-invisible mi-batch-toggle-link' },
+                class: {
+                  type: 'string',
+                  value: 'tc-btn-invisible mi-batch-toggle-link',
+                },
                 message: {
                   type: 'string',
-                  value: selectedItems.length === sortedItems.length ? 'mi-backlog-clear-selection' : 'mi-backlog-select-all',
+                  value:
+                    selectedItems.length === sortedItems.length
+                      ? 'mi-backlog-clear-selection'
+                      : 'mi-backlog-select-all',
                 },
               },
               children: [
-                text(selectedItems.length === sortedItems.length ? '☑ Deselect All' : '☐ Select All'),
+                text(
+                  selectedItems.length === sortedItems.length
+                    ? '☑ Deselect All'
+                    : '☐ Select All',
+                ),
               ],
             },
-            h('span', { class: 'mi-batch-count-pill' }, [text(`${selectedItems.length} selected`)]),
+            h('span', { class: 'mi-batch-count-pill' }, [
+              text(`${selectedItems.length} selected`),
+            ]),
           ]),
           h('div', { class: 'mi-batch-bar-right' }, [
             {
               type: 'button',
               attributes: {
-                class: { type: 'string', value: 'mi-btn mi-btn-active-subtle mi-btn-sm' },
+                class: {
+                  type: 'string',
+                  value: 'mi-btn mi-btn-active-subtle mi-btn-sm',
+                },
                 message: { type: 'string', value: 'mi-backlog-batch-move-top' },
-                tooltip: { type: 'string', value: 'Move selected items to the top of the ranked queue (#1..)' },
+                tooltip: {
+                  type: 'string',
+                  value:
+                    'Move selected items to the top of the ranked queue (#1..)',
+                },
               },
               children: [text('⤒ Move to Top')],
             },
             {
               type: 'button',
               attributes: {
-                class: { type: 'string', value: 'mi-btn mi-btn-primary mi-btn-sm' },
+                class: {
+                  type: 'string',
+                  value: 'mi-btn mi-btn-primary mi-btn-sm',
+                },
                 message: { type: 'string', value: 'mi-backlog-batch-status' },
                 param: { type: 'string', value: 'Active' },
               },
@@ -540,7 +717,10 @@ class MediaBacklogListWidget extends Widget {
               type: 'button',
               attributes: {
                 class: { type: 'string', value: 'mi-btn mi-btn-sm' },
-                message: { type: 'string', value: 'mi-backlog-clear-selection' },
+                message: {
+                  type: 'string',
+                  value: 'mi-backlog-clear-selection',
+                },
               },
               children: [text('Cancel')],
             },
@@ -552,28 +732,49 @@ class MediaBacklogListWidget extends Widget {
         h('div', { class: 'mi-backlog-list-meta' }, [
           h('div', { class: 'mi-backlog-list-meta-left' }, [
             h('span', { class: 'mi-backlog-count-text' }, [
-              text(`${sortedItems.length} ${sortedItems.length === 1 ? 'item' : 'items'} in queue`),
-              rankedCount > 0 ? text(` • ${rankedCount} ranked`) : text(' • drag or use arrows to rank'),
+              text(
+                `${sortedItems.length} ${sortedItems.length === 1 ? 'item' : 'items'} in queue`,
+              ),
+              rankedCount > 0
+                ? text(` • ${rankedCount} ranked`)
+                : text(' • drag or use arrows to rank'),
             ]),
           ]),
           h('div', { class: 'mi-backlog-list-meta-right' }, [
             sortedItems.length > 1
               ? ({
-                type: 'button',
-                attributes: {
-                  class: { type: 'string', value: 'tc-btn-invisible mi-backlog-meta-action' },
-                  message: { type: 'string', value: 'mi-backlog-normalize-ranks' },
-                  tooltip: { type: 'string', value: 'Assign sequential #1..#N ranks matching the current order' },
-                },
-                children: [
-                  text(currentSort === 'rank-asc' ? 'Number All (#1–#N)' : 'Lock Order as Ranks (#1–#N)'),
-                ],
-              } as IParseTreeNode)
+                  type: 'button',
+                  attributes: {
+                    class: {
+                      type: 'string',
+                      value: 'tc-btn-invisible mi-backlog-meta-action',
+                    },
+                    message: {
+                      type: 'string',
+                      value: 'mi-backlog-normalize-ranks',
+                    },
+                    tooltip: {
+                      type: 'string',
+                      value:
+                        'Assign sequential #1..#N ranks matching the current order',
+                    },
+                  },
+                  children: [
+                    text(
+                      currentSort === 'rank-asc'
+                        ? 'Number All (#1–#N)'
+                        : 'Lock Order as Ranks (#1–#N)',
+                    ),
+                  ],
+                } as IParseTreeNode)
               : text(''),
             {
               type: 'button',
               attributes: {
-                class: { type: 'string', value: 'tc-btn-invisible mi-backlog-meta-action' },
+                class: {
+                  type: 'string',
+                  value: 'tc-btn-invisible mi-backlog-meta-action',
+                },
                 message: { type: 'string', value: 'mi-backlog-select-all' },
               },
               children: [text('Select All')],
@@ -589,39 +790,75 @@ class MediaBacklogListWidget extends Widget {
       const isTypeEmpty = typeItems.length === 0;
       children.push(
         h('div', { class: 'mi-empty-state' }, [
-          h('div', { style: 'font-weight: 600; font-style: normal; margin-bottom: 6px; color: var(--suite-fg-primary);' }, [
-            text(isTypeEmpty ? `Your ${currentType} backlog is empty!` : 'No backlog items match the active filters.'),
-          ]),
-          h('div', { style: 'margin-bottom: 12px; font-style: normal; font-size: 0.9em;' }, [
-            text(
-              isTypeEmpty
-                ? `Import ${currentType.toLowerCase()}s to start building and ranking your queue.`
-                : 'Try resetting your backlog filters or search query.',
-            ),
-          ]),
-          h('div', { class: 'mi-flex-row', style: 'justify-content: center; gap: 10px;' }, [
-            !isTypeEmpty
-              ? ({
-                type: 'button',
-                attributes: {
-                  class: { type: 'string', value: 'mi-btn mi-btn-sm' },
-                  message: { type: 'string', value: 'mi-backlog-reset-filters' },
-                },
-                children: [text('Reset Filters')],
-              } as IParseTreeNode)
-              : text(''),
+          h(
+            'div',
             {
-              type: 'link',
-              attributes: {
-                to: { type: 'string', value: '$:/plugins/mblackman/media-importer/ui' },
-                class: { type: 'string', value: 'mi-btn mi-btn-primary mi-btn-sm' },
-              },
-              children: [text('+ Import Media')],
+              style:
+                'font-weight: 600; font-style: normal; margin-bottom: 6px; color: var(--suite-fg-primary);',
             },
-          ]),
+            [
+              text(
+                isTypeEmpty
+                  ? `Your ${currentType} backlog is empty!`
+                  : 'No backlog items match the active filters.',
+              ),
+            ],
+          ),
+          h(
+            'div',
+            {
+              style:
+                'margin-bottom: 12px; font-style: normal; font-size: 0.9em;',
+            },
+            [
+              text(
+                isTypeEmpty
+                  ? `Import ${currentType.toLowerCase()}s to start building and ranking your queue.`
+                  : 'Try resetting your backlog filters or search query.',
+              ),
+            ],
+          ),
+          h(
+            'div',
+            {
+              class: 'mi-flex-row',
+              style: 'justify-content: center; gap: 10px;',
+            },
+            [
+              !isTypeEmpty
+                ? ({
+                    type: 'button',
+                    attributes: {
+                      class: { type: 'string', value: 'mi-btn mi-btn-sm' },
+                      message: {
+                        type: 'string',
+                        value: 'mi-backlog-reset-filters',
+                      },
+                    },
+                    children: [text('Reset Filters')],
+                  } as IParseTreeNode)
+                : text(''),
+              {
+                type: 'link',
+                attributes: {
+                  to: {
+                    type: 'string',
+                    value: '$:/plugins/mblackman/media-importer/ui',
+                  },
+                  class: {
+                    type: 'string',
+                    value: 'mi-btn mi-btn-primary mi-btn-sm',
+                  },
+                },
+                children: [text('+ Import Media')],
+              },
+            ],
+          ),
         ]),
       );
-      this.makeChildWidgets([h('div', { class: 'mi-backlog-list-wrapper' }, children)]);
+      this.makeChildWidgets([
+        h('div', { class: 'mi-backlog-list-wrapper' }, children),
+      ]);
       return;
     }
 
@@ -631,7 +868,8 @@ class MediaBacklogListWidget extends Widget {
 
     sortedItems.forEach((item, index) => {
       const drawerStateTiddler = `$:/temp/mblackman/media-importer/backlog-drawer/${item.title}`;
-      const isDrawerOpen = this.wiki.getTiddlerText(drawerStateTiddler, 'closed') === 'open';
+      const isDrawerOpen =
+        this.wiki.getTiddlerText(drawerStateTiddler, 'closed') === 'open';
       const rankInputState = `$:/temp/mblackman/media-importer/rank-input/${item.title}`;
       const displayRank = item.rank > 0 ? `${item.rank}` : `${index + 1}`;
 
@@ -646,7 +884,12 @@ class MediaBacklogListWidget extends Widget {
                 ? 'tc-btn-invisible mi-batch-checkbox mi-batch-checkbox-checked'
                 : 'tc-btn-invisible mi-batch-checkbox mi-backlog-checkbox',
             },
-            tooltip: { type: 'string', value: item.batchSelected ? 'Deselect item' : 'Select for batch action' },
+            tooltip: {
+              type: 'string',
+              value: item.batchSelected
+                ? 'Deselect item'
+                : 'Select for batch action',
+            },
             'aria-label': { type: 'string', value: `Select ${item.title}` },
             message: { type: 'string', value: 'mi-backlog-toggle-select' },
             param: { type: 'string', value: item.title },
@@ -657,7 +900,10 @@ class MediaBacklogListWidget extends Widget {
           {
             type: 'button',
             attributes: {
-              class: { type: 'string', value: 'tc-btn-invisible mi-backlog-step-btn' },
+              class: {
+                type: 'string',
+                value: 'tc-btn-invisible mi-backlog-step-btn',
+              },
               tooltip: { type: 'string', value: 'Move Up' },
               'aria-label': { type: 'string', value: `Move ${item.title} up` },
               disabled: { type: 'string', value: index === 0 ? 'yes' : 'no' },
@@ -669,12 +915,16 @@ class MediaBacklogListWidget extends Widget {
           h(
             'div',
             {
-              class: item.rank === 1
-                ? 'mi-backlog-rank-badge mi-backlog-rank-badge-top'
-                : item.rank > 0
-                ? 'mi-backlog-rank-badge mi-backlog-rank-badge-ranked'
-                : 'mi-backlog-rank-badge',
-              title: item.rank > 0 ? `Rank #${item.rank} (drag card to reorder)` : `Position #${index + 1} (use arrows or drag to set rank)`,
+              class:
+                item.rank === 1
+                  ? 'mi-backlog-rank-badge mi-backlog-rank-badge-top'
+                  : item.rank > 0
+                    ? 'mi-backlog-rank-badge mi-backlog-rank-badge-ranked'
+                    : 'mi-backlog-rank-badge',
+              title:
+                item.rank > 0
+                  ? `Rank #${item.rank} (drag card to reorder)`
+                  : `Position #${index + 1} (use arrows or drag to set rank)`,
             },
             [
               h('span', { class: 'mi-backlog-rank-hash' }, [text('#')]),
@@ -684,10 +934,19 @@ class MediaBacklogListWidget extends Widget {
           {
             type: 'button',
             attributes: {
-              class: { type: 'string', value: 'tc-btn-invisible mi-backlog-step-btn' },
+              class: {
+                type: 'string',
+                value: 'tc-btn-invisible mi-backlog-step-btn',
+              },
               tooltip: { type: 'string', value: 'Move Down' },
-              'aria-label': { type: 'string', value: `Move ${item.title} down` },
-              disabled: { type: 'string', value: index === totalVisible - 1 ? 'yes' : 'no' },
+              'aria-label': {
+                type: 'string',
+                value: `Move ${item.title} down`,
+              },
+              disabled: {
+                type: 'string',
+                value: index === totalVisible - 1 ? 'yes' : 'no',
+              },
               message: { type: 'string', value: 'mi-backlog-move-down' },
               param: { type: 'string', value: item.title },
             },
@@ -705,10 +964,24 @@ class MediaBacklogListWidget extends Widget {
         },
         children: [
           h('div', { class: 'mi-backlog-poster' }, [
-            item.favorite ? h('span', { class: 'mi-backlog-thumb-fav', title: 'Favorite' }, [text('★')]) : text(''),
+            item.favorite
+              ? h(
+                  'span',
+                  { class: 'mi-backlog-thumb-fav', title: 'Favorite' },
+                  [text('★')],
+                )
+              : text(''),
             item.image
-              ? { type: 'image', attributes: { source: { type: 'string', value: item.image }, class: { type: 'string', value: 'mi-search-result-img' } } }
-              : h('div', { class: 'mi-search-result-placeholder' }, [text(item.type)]),
+              ? {
+                  type: 'image',
+                  attributes: {
+                    source: { type: 'string', value: item.image },
+                    class: { type: 'string', value: 'mi-search-result-img' },
+                  },
+                }
+              : h('div', { class: 'mi-search-result-placeholder' }, [
+                  text(item.type),
+                ]),
           ]),
         ],
       } as IParseTreeNode;
@@ -717,22 +990,36 @@ class MediaBacklogListWidget extends Widget {
       const metaPills: IParseTreeNode[] = [];
       if (item.lengthLabel) {
         metaPills.push(
-          h('span', { class: 'mi-backlog-meta-pill', title: `Commitment: ${item.commitment}` }, [
-            text(item.lengthLabel),
-          ]),
+          h(
+            'span',
+            {
+              class: 'mi-backlog-meta-pill',
+              title: `Commitment: ${item.commitment}`,
+            },
+            [text(item.lengthLabel)],
+          ),
         );
       }
       if (item.onlineRating > 0) {
         metaPills.push(
-          h('span', { class: 'mi-backlog-meta-pill mi-backlog-score-pill', title: 'Online Rating' }, [
-            h('span', { class: 'mi-star-full' }, [text('★ ')]),
-            text(item.onlineRating.toFixed(1).replace(/\.0$/, '')),
-          ]),
+          h(
+            'span',
+            {
+              class: 'mi-backlog-meta-pill mi-backlog-score-pill',
+              title: 'Online Rating',
+            },
+            [
+              h('span', { class: 'mi-star-full' }, [text('★ ')]),
+              text(item.onlineRating.toFixed(1).replace(/\.0$/, '')),
+            ],
+          ),
         );
       }
       for (const g of item.genres.slice(0, 3)) {
         metaPills.push(
-          h('span', { class: 'mi-backlog-genre-chip' }, [text(g.replace(/_/g, ' '))]),
+          h('span', { class: 'mi-backlog-genre-chip' }, [
+            text(g.replace(/_/g, ' ')),
+          ]),
         );
       }
 
@@ -740,21 +1027,46 @@ class MediaBacklogListWidget extends Widget {
         h('div', { class: 'mi-backlog-title-group' }, [
           {
             type: 'link',
-            attributes: { to: { type: 'string', value: item.title }, class: { type: 'string', value: 'mi-backlog-item-link' } },
-            children: [h('span', { class: 'mi-backlog-item-title' }, [text(item.displayTitle)])],
+            attributes: {
+              to: { type: 'string', value: item.title },
+              class: { type: 'string', value: 'mi-backlog-item-link' },
+            },
+            children: [
+              h('span', { class: 'mi-backlog-item-title' }, [
+                text(item.displayTitle),
+              ]),
+            ],
           },
-          item.year ? h('span', { class: 'mi-backlog-item-year' }, [text(`(${item.year})`)]) : text(''),
-          item.creator ? h('span', { class: 'mi-backlog-creator-inline' }, [text(`by ${item.creator}`)]) : text(''),
+          item.year
+            ? h('span', { class: 'mi-backlog-item-year' }, [
+                text(`(${item.year})`),
+              ])
+            : text(''),
+          item.creator
+            ? h('span', { class: 'mi-backlog-creator-inline' }, [
+                text(`by ${item.creator}`),
+              ])
+            : text(''),
         ]),
-        metaPills.length > 0 ? h('div', { class: 'mi-backlog-meta-row' }, metaPills) : text(''),
+        metaPills.length > 0
+          ? h('div', { class: 'mi-backlog-meta-row' }, metaPills)
+          : text(''),
         item.notes || item.source
           ? h('div', { class: 'mi-backlog-note-preview' }, [
-            item.source ? h('span', { class: 'mi-backlog-source-tag' }, [text(`📌 ${item.source}`)]) : text(''),
-            item.notes ? h('span', { class: 'mi-backlog-note-text' }, [text(item.notes)]) : text(''),
-          ])
+              item.source
+                ? h('span', { class: 'mi-backlog-source-tag' }, [
+                    text(`📌 ${item.source}`),
+                  ])
+                : text(''),
+              item.notes
+                ? h('span', { class: 'mi-backlog-note-text' }, [
+                    text(item.notes),
+                  ])
+                : text(''),
+            ])
           : item.plot
-          ? h('div', { class: 'mi-backlog-plot-snippet' }, [text(item.plot)])
-          : text(''),
+            ? h('div', { class: 'mi-backlog-plot-snippet' }, [text(item.plot)])
+            : text(''),
       ]);
 
       // Zone 4: Calm Action Column
@@ -763,7 +1075,10 @@ class MediaBacklogListWidget extends Widget {
         actionButtons.push({
           type: 'button',
           attributes: {
-            class: { type: 'string', value: 'mi-btn mi-btn-sm mi-backlog-top-btn' },
+            class: {
+              type: 'string',
+              value: 'mi-btn mi-btn-sm mi-backlog-top-btn',
+            },
             tooltip: { type: 'string', value: 'Move to #1 (Top of Queue)' },
             'aria-label': { type: 'string', value: `Move ${item.title} to #1` },
             message: { type: 'string', value: 'mi-backlog-move-top' },
@@ -778,11 +1093,16 @@ class MediaBacklogListWidget extends Widget {
           attributes: {
             class: {
               type: 'string',
-              value: isDrawerOpen || item.notes || item.source
-                ? 'mi-btn mi-btn-active-subtle mi-btn-sm'
-                : 'mi-btn mi-btn-sm',
+              value:
+                isDrawerOpen || item.notes || item.source
+                  ? 'mi-btn mi-btn-active-subtle mi-btn-sm'
+                  : 'mi-btn mi-btn-sm',
             },
-            tooltip: { type: 'string', value: 'Edit rank number, recommender source, backlog notes, or commitment' },
+            tooltip: {
+              type: 'string',
+              value:
+                'Edit rank number, recommender source, backlog notes, or commitment',
+            },
             message: { type: 'string', value: 'mi-backlog-toggle-drawer' },
             param: { type: 'string', value: item.title },
           },
@@ -792,7 +1112,10 @@ class MediaBacklogListWidget extends Widget {
           type: 'button',
           attributes: {
             class: { type: 'string', value: 'mi-btn mi-btn-primary mi-btn-sm' },
-            tooltip: { type: 'string', value: 'Set status to Active and log today' },
+            tooltip: {
+              type: 'string',
+              value: 'Set status to Active and log today',
+            },
             message: { type: 'string', value: 'mi-backlog-start-now' },
             param: { type: 'string', value: item.title },
           },
@@ -800,7 +1123,11 @@ class MediaBacklogListWidget extends Widget {
         },
       );
 
-      const actionZone = h('div', { class: 'mi-backlog-actions-col' }, actionButtons);
+      const actionZone = h(
+        'div',
+        { class: 'mi-backlog-actions-col' },
+        actionButtons,
+      );
 
       const mainRow = h('div', { class: 'mi-backlog-row-main' }, [
         rankZone,
@@ -816,7 +1143,9 @@ class MediaBacklogListWidget extends Widget {
           h('div', { class: 'mi-inline-stage-drawer mi-backlog-drawer' }, [
             h('div', { class: 'mi-inline-stage-grid' }, [
               h('div', { class: 'mi-stage-field' }, [
-                h('span', { class: 'mi-sublabel' }, [text(`Jump to Rank (1–${totalVisible})`)]),
+                h('span', { class: 'mi-sublabel' }, [
+                  text(`Jump to Rank (1–${totalVisible})`),
+                ]),
                 h('div', { class: 'mi-flex-row', style: 'margin-bottom: 0;' }, [
                   {
                     type: 'edit-text',
@@ -824,7 +1153,10 @@ class MediaBacklogListWidget extends Widget {
                       tiddler: { type: 'string', value: rankInputState },
                       tag: { type: 'string', value: 'input' },
                       type: { type: 'string', value: 'number' },
-                      default: { type: 'string', value: String(item.rank > 0 ? item.rank : index + 1) },
+                      default: {
+                        type: 'string',
+                        value: String(item.rank > 0 ? item.rank : index + 1),
+                      },
                       placeholder: { type: 'string', value: String(index + 1) },
                       class: { type: 'string', value: 'mi-input mi-input-sm' },
                     },
@@ -833,7 +1165,10 @@ class MediaBacklogListWidget extends Widget {
                   {
                     type: 'button',
                     attributes: {
-                      class: { type: 'string', value: 'mi-btn mi-btn-primary mi-btn-sm' },
+                      class: {
+                        type: 'string',
+                        value: 'mi-btn mi-btn-primary mi-btn-sm',
+                      },
                       message: { type: 'string', value: 'mi-backlog-set-rank' },
                       param: { type: 'string', value: item.title },
                     },
@@ -842,7 +1177,9 @@ class MediaBacklogListWidget extends Widget {
                 ]),
               ]),
               h('div', { class: 'mi-stage-field' }, [
-                h('span', { class: 'mi-sublabel' }, [text('Source / Recommended By')]),
+                h('span', { class: 'mi-sublabel' }, [
+                  text('Source / Recommended By'),
+                ]),
                 {
                   type: 'edit-text',
                   attributes: {
@@ -850,14 +1187,19 @@ class MediaBacklogListWidget extends Widget {
                     field: { type: 'string', value: 'backlog-source' },
                     tag: { type: 'string', value: 'input' },
                     default: { type: 'string', value: '' },
-                    placeholder: { type: 'string', value: 'e.g. Recommended by Sam, Criterion, Book Club' },
+                    placeholder: {
+                      type: 'string',
+                      value: 'e.g. Recommended by Sam, Criterion, Book Club',
+                    },
                     class: { type: 'string', value: 'mi-input mi-input-sm' },
                   },
                   children: [],
                 },
               ]),
               h('div', { class: 'mi-stage-field' }, [
-                h('span', { class: 'mi-sublabel' }, [text('Commitment / Length')]),
+                h('span', { class: 'mi-sublabel' }, [
+                  text('Commitment / Length'),
+                ]),
                 {
                   type: 'select',
                   attributes: {
@@ -867,10 +1209,18 @@ class MediaBacklogListWidget extends Widget {
                     class: { type: 'string', value: 'mi-input mi-input-sm' },
                   },
                   children: [
-                    h('option', { value: '' }, [text(`Auto (${item.commitment})`)]),
-                    h('option', { value: 'Quick' }, [text('Quick / Short Session')]),
-                    h('option', { value: 'Standard' }, [text('Standard Commitment')]),
-                    h('option', { value: 'Long' }, [text('Long / Epic Commitment')]),
+                    h('option', { value: '' }, [
+                      text(`Auto (${item.commitment})`),
+                    ]),
+                    h('option', { value: 'Quick' }, [
+                      text('Quick / Short Session'),
+                    ]),
+                    h('option', { value: 'Standard' }, [
+                      text('Standard Commitment'),
+                    ]),
+                    h('option', { value: 'Long' }, [
+                      text('Long / Epic Commitment'),
+                    ]),
                   ],
                 },
               ]),
@@ -886,7 +1236,9 @@ class MediaBacklogListWidget extends Widget {
                   },
                   children: [
                     h('option', { value: 'Backlog' }, [text('Backlog')]),
-                    h('option', { value: 'Active' }, [text('Active (In Progress)')]),
+                    h('option', { value: 'Active' }, [
+                      text('Active (In Progress)'),
+                    ]),
                     h('option', { value: 'Completed' }, [text('Completed')]),
                     h('option', { value: 'Dropped' }, [text('Dropped')]),
                   ],
@@ -894,7 +1246,9 @@ class MediaBacklogListWidget extends Widget {
               ]),
             ]),
             h('div', { class: 'mi-stage-field', style: 'margin-top: 12px;' }, [
-              h('span', { class: 'mi-sublabel' }, [text('Backlog Notes (Why Watch / Read / Play)')]),
+              h('span', { class: 'mi-sublabel' }, [
+                text('Backlog Notes (Why Watch / Read / Play)'),
+              ]),
               {
                 type: 'edit-text',
                 attributes: {
@@ -902,7 +1256,11 @@ class MediaBacklogListWidget extends Widget {
                   field: { type: 'string', value: 'backlog-notes' },
                   tag: { type: 'string', value: 'input' },
                   default: { type: 'string', value: '' },
-                  placeholder: { type: 'string', value: 'Add notes, mood tags, or why this is on your list...' },
+                  placeholder: {
+                    type: 'string',
+                    value:
+                      'Add notes, mood tags, or why this is on your list...',
+                  },
                   class: { type: 'string', value: 'mi-input mi-input-sm' },
                 },
                 children: [],
@@ -919,8 +1277,8 @@ class MediaBacklogListWidget extends Widget {
             class: item.batchSelected
               ? 'mi-card mi-backlog-row mi-search-result-selected'
               : item.rank === 1
-              ? 'mi-card mi-backlog-row mi-backlog-row-top'
-              : 'mi-card mi-backlog-row',
+                ? 'mi-card mi-backlog-row mi-backlog-row-top'
+                : 'mi-card mi-backlog-row',
             draggable: 'true',
             'data-media-title': item.title,
           },
@@ -930,7 +1288,9 @@ class MediaBacklogListWidget extends Widget {
     });
 
     children.push(h('div', { class: 'mi-backlog-rows' }, rows));
-    this.makeChildWidgets([h('div', { class: 'mi-backlog-list-wrapper' }, children)]);
+    this.makeChildWidgets([
+      h('div', { class: 'mi-backlog-list-wrapper' }, children),
+    ]);
   }
 
   refresh(changedTiddlers: IChangedTiddlers) {
@@ -949,33 +1309,83 @@ class MediaBacklogWidget extends Widget {
   constructor(parseTreeNode: any, options: any) {
     super(parseTreeNode, options);
     this.addEventListener('mi-backlog-move-up', this.handleMoveUp.bind(this));
-    this.addEventListener('mi-backlog-move-down', this.handleMoveDown.bind(this));
+    this.addEventListener(
+      'mi-backlog-move-down',
+      this.handleMoveDown.bind(this),
+    );
     this.addEventListener('mi-backlog-move-top', this.handleMoveTop.bind(this));
     this.addEventListener('mi-backlog-set-rank', this.handleSetRank.bind(this));
-    this.addEventListener('mi-backlog-drop-reorder', this.handleDropReorder.bind(this));
-    this.addEventListener('mi-backlog-normalize-ranks', this.handleNormalizeRanks.bind(this));
-    this.addEventListener('mi-backlog-start-now', this.handleStartNow.bind(this));
-    this.addEventListener('mi-backlog-pick-next', this.handlePickNext.bind(this));
-    this.addEventListener('mi-backlog-toggle-drawer', this.handleToggleDrawer.bind(this));
-    this.addEventListener('mi-backlog-toggle-select', this.handleToggleSelect.bind(this));
-    this.addEventListener('mi-backlog-select-all', this.handleSelectAll.bind(this));
-    this.addEventListener('mi-backlog-clear-selection', this.handleClearSelection.bind(this));
-    this.addEventListener('mi-backlog-batch-move-top', this.handleBatchMoveTop.bind(this));
-    this.addEventListener('mi-backlog-batch-status', this.handleBatchStatus.bind(this));
-    this.addEventListener('mi-backlog-reset-filters', this.handleResetFilters.bind(this));
+    this.addEventListener(
+      'mi-backlog-drop-reorder',
+      this.handleDropReorder.bind(this),
+    );
+    this.addEventListener(
+      'mi-backlog-normalize-ranks',
+      this.handleNormalizeRanks.bind(this),
+    );
+    this.addEventListener(
+      'mi-backlog-start-now',
+      this.handleStartNow.bind(this),
+    );
+    this.addEventListener(
+      'mi-backlog-pick-next',
+      this.handlePickNext.bind(this),
+    );
+    this.addEventListener(
+      'mi-backlog-toggle-drawer',
+      this.handleToggleDrawer.bind(this),
+    );
+    this.addEventListener(
+      'mi-backlog-toggle-select',
+      this.handleToggleSelect.bind(this),
+    );
+    this.addEventListener(
+      'mi-backlog-select-all',
+      this.handleSelectAll.bind(this),
+    );
+    this.addEventListener(
+      'mi-backlog-clear-selection',
+      this.handleClearSelection.bind(this),
+    );
+    this.addEventListener(
+      'mi-backlog-batch-move-top',
+      this.handleBatchMoveTop.bind(this),
+    );
+    this.addEventListener(
+      'mi-backlog-batch-status',
+      this.handleBatchStatus.bind(this),
+    );
+    this.addEventListener(
+      'mi-backlog-reset-filters',
+      this.handleResetFilters.bind(this),
+    );
   }
 
   private getVisibleSortedItems(): BacklogItemModel[] {
     const currentType = resolveBacklogType(this.wiki);
-    const currentGenre = this.wiki.getTiddlerText('$:/state/mblackman/media-importer/backlog/genre', 'All');
-    const currentCommitment = this.wiki.getTiddlerText('$:/state/mblackman/media-importer/backlog/commitment', 'All');
-    const currentSort = this.wiki.getTiddlerText('$:/state/mblackman/media-importer/backlog/sort', 'rank-asc');
-    const currentSearch = this.wiki.getTiddlerText('$:/temp/mblackman/media-importer/search/backlog', '');
+    const currentGenre = this.wiki.getTiddlerText(
+      '$:/state/mblackman/media-importer/backlog/genre',
+      'All',
+    );
+    const currentCommitment = this.wiki.getTiddlerText(
+      '$:/state/mblackman/media-importer/backlog/commitment',
+      'All',
+    );
+    const currentSort = this.wiki.getTiddlerText(
+      '$:/state/mblackman/media-importer/backlog/sort',
+      'rank-asc',
+    );
+    const currentSearch = this.wiki.getTiddlerText(
+      '$:/temp/mblackman/media-importer/search/backlog',
+      '',
+    );
 
     const rawBacklogTitles = this.wiki.filterTiddlers(
       '[tag[$:/tags/media-importer/Media]status[Backlog]] [tag[$:/tags/media-importer/Media]!has[status]] +[unique[]]',
     );
-    const allBacklog = rawBacklogTitles.map((t: string) => buildBacklogModel(this.wiki, t));
+    const allBacklog = rawBacklogTitles.map((t: string) =>
+      buildBacklogModel(this.wiki, t),
+    );
     const filtered = filterBacklogItems(
       allBacklog,
       currentType,
@@ -986,57 +1396,93 @@ class MediaBacklogWidget extends Widget {
     return sortBacklogItems(filtered, currentSort);
   }
 
+  private getFullTypeSortedItems(): BacklogItemModel[] {
+    const currentType = resolveBacklogType(this.wiki);
+    const currentSort = this.wiki.getTiddlerText(
+      '$:/state/mblackman/media-importer/backlog/sort',
+      'rank-asc',
+    );
+    const rawBacklogTitles = this.wiki.filterTiddlers(
+      '[tag[$:/tags/media-importer/Media]status[Backlog]] [tag[$:/tags/media-importer/Media]!has[status]] +[unique[]]',
+    );
+    const allBacklog = rawBacklogTitles.map((t: string) =>
+      buildBacklogModel(this.wiki, t),
+    );
+    const typeItems = filterBacklogItems(
+      allBacklog,
+      currentType,
+      'All',
+      'All',
+      '',
+    );
+    return sortBacklogItems(typeItems, currentSort);
+  }
+
   private writeOrderedRanks(orderedTitles: string[]) {
     orderedTitles.forEach((title, index) => {
       const tid = this.wiki.getTiddler(title);
       if (tid) {
         const nextRank = String(index + 1);
         if (tid.fields['backlog-rank'] !== nextRank) {
-          this.wiki.addTiddler(new $tw.Tiddler(tid, { 'backlog-rank': nextRank }));
+          this.wiki.addTiddler(
+            new $tw.Tiddler(tid, { 'backlog-rank': nextRank }),
+          );
         }
       }
     });
-    this.wiki.setText('$:/state/mblackman/media-importer/backlog/sort', 'text', undefined, 'rank-asc');
+    this.wiki.setText(
+      '$:/state/mblackman/media-importer/backlog/sort',
+      'text',
+      undefined,
+      'rank-asc',
+    );
   }
 
   handleMoveUp(event: any) {
     const targetTitle = event.param;
     if (!targetTitle) return false;
-    const items = this.getVisibleSortedItems();
-    const index = items.findIndex(index_ => index_.title === targetTitle);
-    if (index <= 0) return false;
-    const titles = items.map(index_ => index_.title);
-    const temporary = titles[index - 1];
-    titles[index - 1] = titles[index];
-    titles[index] = temporary;
-    this.writeOrderedRanks(titles);
+    const visible = this.getVisibleSortedItems();
+    const visibleIdx = visible.findIndex(item => item.title === targetTitle);
+    if (visibleIdx <= 0) return false;
+    const swapTargetTitle = visible[visibleIdx - 1].title;
+
+    const fullTitles = this.getFullTypeSortedItems().map(item => item.title);
+    const fromIdx = fullTitles.indexOf(targetTitle);
+    const toIdx = fullTitles.indexOf(swapTargetTitle);
+    if (fromIdx === -1 || toIdx === -1) return false;
+    fullTitles.splice(fromIdx, 1);
+    fullTitles.splice(toIdx, 0, targetTitle);
+    this.writeOrderedRanks(fullTitles);
     return false;
   }
 
   handleMoveDown(event: any) {
     const targetTitle = event.param;
     if (!targetTitle) return false;
-    const items = this.getVisibleSortedItems();
-    const index = items.findIndex(index_ => index_.title === targetTitle);
-    if (index === -1 || index >= items.length - 1) return false;
-    const titles = items.map(index_ => index_.title);
-    const temporary = titles[index + 1];
-    titles[index + 1] = titles[index];
-    titles[index] = temporary;
-    this.writeOrderedRanks(titles);
+    const visible = this.getVisibleSortedItems();
+    const visibleIdx = visible.findIndex(item => item.title === targetTitle);
+    if (visibleIdx === -1 || visibleIdx >= visible.length - 1) return false;
+    const swapTargetTitle = visible[visibleIdx + 1].title;
+
+    const fullTitles = this.getFullTypeSortedItems().map(item => item.title);
+    const fromIdx = fullTitles.indexOf(targetTitle);
+    const toIdx = fullTitles.indexOf(swapTargetTitle);
+    if (fromIdx === -1 || toIdx === -1) return false;
+    fullTitles.splice(fromIdx, 1);
+    fullTitles.splice(toIdx, 0, targetTitle);
+    this.writeOrderedRanks(fullTitles);
     return false;
   }
 
   handleMoveTop(event: any) {
     const targetTitle = event.param;
     if (!targetTitle) return false;
-    const items = this.getVisibleSortedItems();
-    const index = items.findIndex(index_ => index_.title === targetTitle);
+    const fullTitles = this.getFullTypeSortedItems().map(item => item.title);
+    const index = fullTitles.indexOf(targetTitle);
     if (index <= 0) return false;
-    const titles = items.map(index_ => index_.title);
-    titles.splice(index, 1);
-    titles.unshift(targetTitle);
-    this.writeOrderedRanks(titles);
+    fullTitles.splice(index, 1);
+    fullTitles.unshift(targetTitle);
+    this.writeOrderedRanks(fullTitles);
     return false;
   }
 
@@ -1044,18 +1490,22 @@ class MediaBacklogWidget extends Widget {
     const targetTitle = event.param;
     if (!targetTitle) return false;
     const rankInputTitle = `$:/temp/mblackman/media-importer/rank-input/${targetTitle}`;
-    const rawValue = (this.wiki.getTiddlerText(rankInputTitle, '') || '').trim();
+    const rawValue = (
+      this.wiki.getTiddlerText(rankInputTitle, '') || ''
+    ).trim();
     const desiredRank = parseInt(rawValue, 10);
     if (!Number.isFinite(desiredRank) || desiredRank < 1) return false;
 
-    const items = this.getVisibleSortedItems();
-    const titles = items.map(index => index.title);
-    const currentIndex = titles.indexOf(targetTitle);
+    const fullTitles = this.getFullTypeSortedItems().map(item => item.title);
+    const currentIndex = fullTitles.indexOf(targetTitle);
     if (currentIndex === -1) return false;
-    titles.splice(currentIndex, 1);
-    const clampedIndex = Math.min(Math.max(0, desiredRank - 1), titles.length);
-    titles.splice(clampedIndex, 0, targetTitle);
-    this.writeOrderedRanks(titles);
+    fullTitles.splice(currentIndex, 1);
+    const clampedIndex = Math.min(
+      Math.max(0, desiredRank - 1),
+      fullTitles.length,
+    );
+    fullTitles.splice(clampedIndex, 0, targetTitle);
+    this.writeOrderedRanks(fullTitles);
     this.wiki.deleteTiddler(rankInputTitle);
     return false;
   }
@@ -1063,33 +1513,38 @@ class MediaBacklogWidget extends Widget {
   handleDropReorder(event: any) {
     const sourceTitle = event.param;
     const targetTitle = event.paramObject?.targetTitle;
-    if (!sourceTitle || !targetTitle || sourceTitle === targetTitle) return false;
-    const items = this.getVisibleSortedItems();
-    const titles = items.map(index => index.title);
-    const fromIndex = titles.indexOf(sourceTitle);
-    const toIndex = titles.indexOf(targetTitle);
+    if (!sourceTitle || !targetTitle || sourceTitle === targetTitle)
+      return false;
+    const fullTitles = this.getFullTypeSortedItems().map(item => item.title);
+    const fromIndex = fullTitles.indexOf(sourceTitle);
+    const toIndex = fullTitles.indexOf(targetTitle);
     if (fromIndex === -1 || toIndex === -1) return false;
-    titles.splice(fromIndex, 1);
-    titles.splice(toIndex, 0, sourceTitle);
-    this.writeOrderedRanks(titles);
+    fullTitles.splice(fromIndex, 1);
+    fullTitles.splice(toIndex, 0, sourceTitle);
+    this.writeOrderedRanks(fullTitles);
     return false;
   }
 
   handleNormalizeRanks() {
-    const items = this.getVisibleSortedItems();
-    this.writeOrderedRanks(items.map(index => index.title));
+    const fullTitles = this.getFullTypeSortedItems().map(item => item.title);
+    this.writeOrderedRanks(fullTitles);
     return false;
   }
 
   private logMediaToday(mediaTitle: string) {
     const todayDate = $tw.utils.formatDateString(new Date(), 'YYYY-0MM-0DD');
     const todayLogTitle = `$:/media-log/${todayDate}`;
-    const existingLog = this.wiki.getTiddler(todayLogTitle) || new $tw.Tiddler({ title: todayLogTitle });
-    const currentItems: string[] = this.wiki.getTiddlerList(todayLogTitle, 'media-log') || [];
+    const existingLog =
+      this.wiki.getTiddler(todayLogTitle) ||
+      new $tw.Tiddler({ title: todayLogTitle });
+    const currentItems: string[] =
+      this.wiki.getTiddlerList(todayLogTitle, 'media-log') || [];
     if (!currentItems.includes(mediaTitle)) {
       currentItems.push(mediaTitle);
     }
-    const existingTags: string[] = ((existingLog.fields.tags as string[]) || []).slice();
+    const existingTags: string[] = (
+      (existingLog.fields.tags as string[]) || []
+    ).slice();
     if (!existingTags.includes('$:/tags/media-importer/Log')) {
       existingTags.push('$:/tags/media-importer/Log');
     }
@@ -1117,7 +1572,8 @@ class MediaBacklogWidget extends Widget {
       }),
     );
     this.logMediaToday(targetTitle);
-    const spotlightTiddler = '$:/temp/mblackman/media-importer/backlog/spotlight';
+    const spotlightTiddler =
+      '$:/temp/mblackman/media-importer/backlog/spotlight';
     if (this.wiki.getTiddlerText(spotlightTiddler, '') === targetTitle) {
       this.wiki.deleteTiddler(spotlightTiddler);
     }
@@ -1127,12 +1583,22 @@ class MediaBacklogWidget extends Widget {
   handlePickNext() {
     const items = this.getVisibleSortedItems();
     if (items.length === 0) return false;
-    const spotlightTiddler = '$:/temp/mblackman/media-importer/backlog/spotlight';
-    const currentSpot = (this.wiki.getTiddlerText(spotlightTiddler, '') || '').trim();
+    const spotlightTiddler =
+      '$:/temp/mblackman/media-importer/backlog/spotlight';
+    const currentSpot = (
+      this.wiki.getTiddlerText(spotlightTiddler, '') || ''
+    ).trim();
 
-    const topRankedPool = items.filter(index => index.rank > 0 && index.rank <= 3 && index.title !== currentSpot);
+    const topRankedPool = items.filter(
+      index => index.rank > 0 && index.rank <= 3 && index.title !== currentSpot,
+    );
     const fallbackPool = items.filter(index => index.title !== currentSpot);
-    const pool = topRankedPool.length > 0 ? topRankedPool : fallbackPool.length > 0 ? fallbackPool : items;
+    const pool =
+      topRankedPool.length > 0
+        ? topRankedPool
+        : fallbackPool.length > 0
+          ? fallbackPool
+          : items;
 
     const chosen = pool[Math.floor(Math.random() * pool.length)];
     if (chosen) {
@@ -1146,7 +1612,12 @@ class MediaBacklogWidget extends Widget {
     if (!targetTitle) return false;
     const drawerStateTiddler = `$:/temp/mblackman/media-importer/backlog-drawer/${targetTitle}`;
     const current = this.wiki.getTiddlerText(drawerStateTiddler, 'closed');
-    this.wiki.setText(drawerStateTiddler, 'text', undefined, current === 'open' ? 'closed' : 'open');
+    this.wiki.setText(
+      drawerStateTiddler,
+      'text',
+      undefined,
+      current === 'open' ? 'closed' : 'open',
+    );
     return false;
   }
 
@@ -1172,7 +1643,9 @@ class MediaBacklogWidget extends Widget {
   }
 
   handleClearSelection() {
-    const allMedia = this.wiki.filterTiddlers('[tag[$:/tags/media-importer/Media]field:backlog_selected[yes]]');
+    const allMedia = this.wiki.filterTiddlers(
+      '[tag[$:/tags/media-importer/Media]field:backlog_selected[yes]]',
+    );
     for (const title of allMedia) {
       const tid = this.wiki.getTiddler(title);
       if (tid) {
@@ -1184,9 +1657,13 @@ class MediaBacklogWidget extends Widget {
 
   handleBatchMoveTop() {
     const items = this.getVisibleSortedItems();
-    const selectedTitles = items.filter(index => index.batchSelected).map(index => index.title);
+    const selectedTitles = items
+      .filter(index => index.batchSelected)
+      .map(index => index.title);
     if (selectedTitles.length === 0) return false;
-    const remainingTitles = items.filter(index => !index.batchSelected).map(index => index.title);
+    const remainingTitles = items
+      .filter(index => !index.batchSelected)
+      .map(index => index.title);
     const ordered = [...selectedTitles, ...remainingTitles];
     ordered.forEach((title, index) => {
       const tid = this.wiki.getTiddler(title);
@@ -1199,17 +1676,30 @@ class MediaBacklogWidget extends Widget {
         );
       }
     });
-    this.wiki.setText('$:/state/mblackman/media-importer/backlog/sort', 'text', undefined, 'rank-asc');
+    this.wiki.setText(
+      '$:/state/mblackman/media-importer/backlog/sort',
+      'text',
+      undefined,
+      'rank-asc',
+    );
     return false;
   }
 
   handleBatchStatus(event: any) {
     const newStatus = (event.param || 'Active').trim();
-    const selected = this.wiki.filterTiddlers('[tag[$:/tags/media-importer/Media]field:backlog_selected[yes]]');
+    const selected = this.wiki.filterTiddlers(
+      '[tag[$:/tags/media-importer/Media]field:backlog_selected[yes]]',
+    );
     for (const title of selected) {
       const tid = this.wiki.getTiddler(title);
       if (tid) {
-        this.wiki.addTiddler(new $tw.Tiddler(tid, { status: newStatus, backlog_selected: 'no', modified: new Date() }));
+        this.wiki.addTiddler(
+          new $tw.Tiddler(tid, {
+            status: newStatus,
+            backlog_selected: 'no',
+            modified: new Date(),
+          }),
+        );
         if (newStatus === 'Active') {
           this.logMediaToday(title);
         }
@@ -1219,10 +1709,30 @@ class MediaBacklogWidget extends Widget {
   }
 
   handleResetFilters() {
-    this.wiki.setText('$:/state/mblackman/media-importer/backlog/genre', 'text', undefined, 'All');
-    this.wiki.setText('$:/state/mblackman/media-importer/backlog/commitment', 'text', undefined, 'All');
-    this.wiki.setText('$:/state/mblackman/media-importer/backlog/sort', 'text', undefined, 'rank-asc');
-    this.wiki.setText('$:/temp/mblackman/media-importer/search/backlog', 'text', undefined, '');
+    this.wiki.setText(
+      '$:/state/mblackman/media-importer/backlog/genre',
+      'text',
+      undefined,
+      'All',
+    );
+    this.wiki.setText(
+      '$:/state/mblackman/media-importer/backlog/commitment',
+      'text',
+      undefined,
+      'All',
+    );
+    this.wiki.setText(
+      '$:/state/mblackman/media-importer/backlog/sort',
+      'text',
+      undefined,
+      'rank-asc',
+    );
+    this.wiki.setText(
+      '$:/temp/mblackman/media-importer/search/backlog',
+      'text',
+      undefined,
+      '',
+    );
     return false;
   }
 
@@ -1231,16 +1741,22 @@ class MediaBacklogWidget extends Widget {
 
     const typeTiddler = '$:/state/mblackman/media-importer/backlog/type';
     const genreTiddler = '$:/state/mblackman/media-importer/backlog/genre';
-    const commitmentTiddler = '$:/state/mblackman/media-importer/backlog/commitment';
+    const commitmentTiddler =
+      '$:/state/mblackman/media-importer/backlog/commitment';
     const sortTiddler = '$:/state/mblackman/media-importer/backlog/sort';
     const searchTiddler = '$:/temp/mblackman/media-importer/search/backlog';
 
     const currentType = resolveBacklogType(this.wiki);
     const currentGenre = this.wiki.getTiddlerText(genreTiddler, 'All');
-    const currentCommitment = this.wiki.getTiddlerText(commitmentTiddler, 'All');
+    const currentCommitment = this.wiki.getTiddlerText(
+      commitmentTiddler,
+      'All',
+    );
     const currentSort = this.wiki.getTiddlerText(sortTiddler, 'rank-asc');
 
-    const allMedia = this.wiki.filterTiddlers('[tag[$:/tags/media-importer/Media]]');
+    const allMedia = this.wiki.filterTiddlers(
+      '[tag[$:/tags/media-importer/Media]]',
+    );
     const backlogTitles = this.wiki.filterTiddlers(
       '[tag[$:/tags/media-importer/Media]status[Backlog]] [tag[$:/tags/media-importer/Media]!has[status]] +[unique[]]',
     );
@@ -1253,7 +1769,10 @@ class MediaBacklogWidget extends Widget {
       const tid = this.wiki.getTiddler(title);
       if (tid && tid.fields.genres) {
         if (tid.fields['media-type'] !== currentType) continue;
-        const parsed = ($tw.utils && $tw.utils.parseStringArray(tid.fields.genres as string)) || [];
+        const parsed =
+          ($tw.utils &&
+            $tw.utils.parseStringArray(tid.fields.genres as string)) ||
+          [];
         for (const g of parsed) {
           genreSet.add(g);
         }
@@ -1270,16 +1789,26 @@ class MediaBacklogWidget extends Widget {
         {
           type: 'button',
           attributes: {
-            class: { type: 'string', value: 'mi-btn mi-btn-active-subtle mi-btn-sm' },
+            class: {
+              type: 'string',
+              value: 'mi-btn mi-btn-active-subtle mi-btn-sm',
+            },
             message: { type: 'string', value: 'mi-backlog-pick-next' },
-            tooltip: { type: 'string', value: 'Recommend a backlog item to start next (favors top-ranked items)' },
+            tooltip: {
+              type: 'string',
+              value:
+                'Recommend a backlog item to start next (favors top-ranked items)',
+            },
           },
           children: [text('🎲 Pick Next For Me')],
         },
         {
           type: 'link',
           attributes: {
-            to: { type: 'string', value: '$:/plugins/mblackman/media-importer/ui/media-library' },
+            to: {
+              type: 'string',
+              value: '$:/plugins/mblackman/media-importer/ui/media-library',
+            },
             class: { type: 'string', value: 'mi-btn mi-btn-sm' },
           },
           children: [text(`Media Library (${allMedia.length})`)],
@@ -1287,7 +1816,10 @@ class MediaBacklogWidget extends Widget {
         {
           type: 'link',
           attributes: {
-            to: { type: 'string', value: '$:/plugins/mblackman/media-importer/ui' },
+            to: {
+              type: 'string',
+              value: '$:/plugins/mblackman/media-importer/ui',
+            },
             class: { type: 'string', value: 'mi-btn mi-btn-primary mi-btn-sm' },
           },
           children: [text('+ Import Media')],
@@ -1297,28 +1829,40 @@ class MediaBacklogWidget extends Widget {
 
     // --- 2. Clean Segmented Media Type Bar ---
     const typePills: IParseTreeNode[] = typeOptions.map((t: string) => {
-      const count = backlogTitles.filter((title: string) => this.wiki.getTiddler(title)?.fields['media-type'] === t).length;
+      const count = backlogTitles.filter(
+        (title: string) =>
+          this.wiki.getTiddler(title)?.fields['media-type'] === t,
+      ).length;
       return {
         type: 'button',
         attributes: {
           class: {
             type: 'string',
-            value: currentType === t
-              ? 'tc-btn-invisible mi-segmented-pill mi-segmented-pill-active'
-              : 'tc-btn-invisible mi-segmented-pill',
+            value:
+              currentType === t
+                ? 'tc-btn-invisible mi-segmented-pill mi-segmented-pill-active'
+                : 'tc-btn-invisible mi-segmented-pill',
           },
         },
         children: [
           text(`${t} (${count})`),
-          { type: 'action-setfield', attributes: { $tiddler: { type: 'string', value: typeTiddler }, text: { type: 'string', value: t } } },
+          {
+            type: 'action-setfield',
+            attributes: {
+              $tiddler: { type: 'string', value: typeTiddler },
+              text: { type: 'string', value: t },
+            },
+          },
         ],
       } as IParseTreeNode;
     });
 
     // --- 4. Streamlined Single-Row Search & Filter Bar ---
-    const createOption = (value: string, label: string) => h('option', { value }, [text(label)]);
+    const createOption = (value: string, label: string) =>
+      h('option', { value }, [text(label)]);
 
-    const hasActiveFilters = currentGenre !== 'All' ||
+    const hasActiveFilters =
+      currentGenre !== 'All' ||
       currentCommitment !== 'All' ||
       currentSort !== 'rank-asc' ||
       (this.wiki.getTiddlerText(searchTiddler, '') || '').trim() !== '';
@@ -1330,7 +1874,10 @@ class MediaBacklogWidget extends Widget {
           attributes: {
             tiddler: { type: 'string', value: searchTiddler },
             tag: { type: 'string', value: 'input' },
-            placeholder: { type: 'string', value: 'Search backlog by title, creator, genre, or note...' },
+            placeholder: {
+              type: 'string',
+              value: 'Search backlog by title, creator, genre, or note...',
+            },
             default: { type: 'string', value: '' },
             class: { type: 'string', value: 'mi-input' },
           },
@@ -1344,7 +1891,10 @@ class MediaBacklogWidget extends Widget {
             tiddler: { type: 'string', value: commitmentTiddler },
             default: { type: 'string', value: 'All' },
             class: { type: 'string', value: 'mi-input mi-input-auto' },
-            tooltip: { type: 'string', value: 'Filter by length or session commitment' },
+            tooltip: {
+              type: 'string',
+              value: 'Filter by length or session commitment',
+            },
           },
           children: [
             createOption('All', 'Length: All'),
@@ -1385,20 +1935,28 @@ class MediaBacklogWidget extends Widget {
         },
         hasActiveFilters
           ? ({
-            type: 'button',
-            attributes: {
-              class: { type: 'string', value: 'mi-btn' },
-              message: { type: 'string', value: 'mi-backlog-reset-filters' },
-            },
-            children: [text('Reset')],
-          } as IParseTreeNode)
+              type: 'button',
+              attributes: {
+                class: { type: 'string', value: 'mi-btn' },
+                message: { type: 'string', value: 'mi-backlog-reset-filters' },
+              },
+              children: [text('Reset')],
+            } as IParseTreeNode)
           : text(''),
       ]),
     ]);
 
     const shell = h('div', { class: 'mi-page-shell' }, [
       appHeader,
-      h('div', { class: 'mi-segmented-bar mi-backlog-type-bar', role: 'tablist', 'aria-label': 'Filter backlog by media type' }, typePills),
+      h(
+        'div',
+        {
+          class: 'mi-segmented-bar mi-backlog-type-bar',
+          role: 'tablist',
+          'aria-label': 'Filter backlog by media type',
+        },
+        typePills,
+      ),
       filterRow,
       { type: 'MediaBacklogList', attributes: {}, children: [] },
     ]);
@@ -1409,7 +1967,8 @@ class MediaBacklogWidget extends Widget {
 
   private computeShellSignature(): string {
     const genreTiddler = '$:/state/mblackman/media-importer/backlog/genre';
-    const commitmentTiddler = '$:/state/mblackman/media-importer/backlog/commitment';
+    const commitmentTiddler =
+      '$:/state/mblackman/media-importer/backlog/commitment';
     const sortTiddler = '$:/state/mblackman/media-importer/backlog/sort';
 
     const states = [

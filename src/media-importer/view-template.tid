@@ -13,7 +13,7 @@ list-before: $:/core/ui/ViewTemplate/body
     </$list>
     <$list filter="[all[current]has[releaseDate]!field:releaseDate[]]" variable="ignoreRel">
       <span class="mi-meta-sep">•</span>
-      <span class="mi-meta-item"><$view field="releaseDate" format="date" template="DD MMM YYYY"/></span>
+      <span class="mi-meta-item mi-num">{{!!releaseDate}}</span>
     </$list>
     <$list filter="[all[current]has[url]!field:url[]]" variable="ignoreUrl">
       <span class="mi-meta-sep">•</span>
@@ -23,7 +23,7 @@ list-before: $:/core/ui/ViewTemplate/body
     </$list>
     <$list filter="[all[current]has[image]!field:image[]]" variable="ignoreStorage">
       <span class="mi-meta-sep">•</span>
-      <span class="mi-storage-badge mi-storage-badge-uri" title="Cover art storage mode">
+      <span class={{{ [{!!image}prefix[data:]then[mi-storage-badge mi-storage-badge-embedded]else[mi-storage-badge mi-storage-badge-uri]] }}} title="Cover art storage mode">
         <$text text={{{ [{!!image}prefix[data:]then[Embedded Cover]else[External Cover URI]] }}}/>
       </span>
     </$list>
@@ -34,7 +34,8 @@ list-before: $:/core/ui/ViewTemplate/body
       ← Library
     </$link>
     <$link to="$:/plugins/mblackman/media-importer/ui/media-backlog" class="mi-btn mi-btn-sm" tooltip="Open Media Backlog Manager">
-      📋 Backlog
+      <svg class="mi-svg-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+      Backlog
     </$link>
 
     <$list filter="[all[current]has[id]!field:id[]]" variable="ignoreId">
@@ -117,7 +118,7 @@ list-before: $:/core/ui/ViewTemplate/body
   <!-- LEFT COLUMN: IMAGE & RATINGS -->
   <div class="mi-sidebar">
 
-    <div class="mi-cover-image">
+    <div class="mi-cover-image" data-media-type={{!!media-type}}>
       <$list filter="[all[current]has[image]!field:image[]]" variable="ignoreHasCover">
         <$image source={{!!image}} />
       </$list>
@@ -213,42 +214,78 @@ list-before: $:/core/ui/ViewTemplate/body
           <$edit-text field="backlog-notes" tag="input" default="" placeholder="Backlog note: why watch/read/play or mood tags..." class="mi-input mi-input-sm"/>
         </div>
       </$list>
-      <!-- Dynamic Fields based on Type -->
+      <!-- Dynamic Fields based on Type (hide empty or literal "unknown" placeholders) -->
       <$list filter="[all[current]media-type[Book]]">
-        <div class="mi-label">Author</div> <div><$text text={{{ [enlist{!!author}search-replace:g[_],[ ]join[, ]] }}}/></div>
-        <div class="mi-label">Pages</div> <div>{{!!pages}}</div>
-        <div class="mi-label">ISBN</div> <div>{{!!isbn}}</div>
+        <$list filter="[all[current]has[author]!field:author[]!field:author[unknown]!field:author[[[Unknown]]]]" variable="ignore">
+          <div class="mi-label">Author</div> <div><$text text={{{ [enlist{!!author}search-replace:g[_],[ ]join[, ]] }}}/></div>
+        </$list>
+        <$list filter="[all[current]has[pages]!field:pages[]!field:pages[unknown]]" variable="ignore">
+          <div class="mi-label">Pages</div> <div class="mi-num">{{!!pages}}</div>
+        </$list>
+        <$list filter="[all[current]has[isbn]!field:isbn[]!field:isbn[unknown]]" variable="ignore">
+          <div class="mi-label">ISBN</div> <div class="mi-num">{{!!isbn}}</div>
+        </$list>
       </$list>
       <$list filter="[all[current]media-type[Game]]">
-        <div class="mi-label">Developer</div> <div><$text text={{{ [enlist{!!developers}search-replace:g[_],[ ]join[, ]] }}}/></div>
-        <div class="mi-label">Publisher</div> <div><$text text={{{ [enlist{!!publishers}search-replace:g[_],[ ]join[, ]] }}}/></div>
+        <$list filter="[all[current]has[developers]!field:developers[]!field:developers[unknown]]" variable="ignore">
+          <div class="mi-label">Developer</div> <div><$text text={{{ [enlist{!!developers}search-replace:g[_],[ ]join[, ]] }}}/></div>
+        </$list>
+        <$list filter="[all[current]has[publishers]!field:publishers[]!field:publishers[unknown]]" variable="ignore">
+          <div class="mi-label">Publisher</div> <div><$text text={{{ [enlist{!!publishers}search-replace:g[_],[ ]join[, ]] }}}/></div>
+        </$list>
       </$list>
       <$list filter="[all[current]media-type[Movie]]">
-        <div class="mi-label">Director</div> <div><$text text={{{ [enlist{!!director}search-replace:g[_],[ ]join[, ]] }}}/></div>
-        <div class="mi-label">Cast</div> <div><$text text={{{ [enlist{!!cast}search-replace:g[_],[ ]join[, ]] }}}/></div>
-        <div class="mi-label">Runtime</div> <div><$text text={{!!runtime}}/> min</div>
+        <$list filter="[all[current]has[director]!field:director[]!field:director[unknown]]" variable="ignore">
+          <div class="mi-label">Director</div> <div><$text text={{{ [enlist{!!director}search-replace:g[_],[ ]join[, ]] }}}/></div>
+        </$list>
+        <$list filter="[all[current]has[cast]!field:cast[]!field:cast[unknown]]" variable="ignore">
+          <div class="mi-label">Cast</div> <div><$text text={{{ [enlist{!!cast}search-replace:g[_],[ ]join[, ]] }}}/></div>
+        </$list>
+        <$list filter="[all[current]has[runtime]!field:runtime[]!field:runtime[unknown]!field:runtime[0]]" variable="ignore">
+          <div class="mi-label">Runtime</div> <div class="mi-num"><$text text={{!!runtime}}/> min</div>
+        </$list>
       </$list>
       <$list filter="[all[current]media-type[TV Show]]">
-        <div class="mi-label">Creator</div> <div><$text text={{{ [enlist{!!creator}search-replace:g[_],[ ]join[, ]] }}}/></div>
-        <div class="mi-label">Cast</div> <div><$text text={{{ [enlist{!!cast}search-replace:g[_],[ ]join[, ]] }}}/></div>
-        <div class="mi-label">Seasons</div> <div>{{!!seasons}}</div>
-        <div class="mi-label">Episodes</div> <div>{{!!episodes}}</div>
+        <$list filter="[all[current]has[creator]!field:creator[]!field:creator[unknown]]" variable="ignore">
+          <div class="mi-label">Creator</div> <div><$text text={{{ [enlist{!!creator}search-replace:g[_],[ ]join[, ]] }}}/></div>
+        </$list>
+        <$list filter="[all[current]has[cast]!field:cast[]!field:cast[unknown]]" variable="ignore">
+          <div class="mi-label">Cast</div> <div><$text text={{{ [enlist{!!cast}search-replace:g[_],[ ]join[, ]] }}}/></div>
+        </$list>
+        <$list filter="[all[current]has[seasons]!field:seasons[]!field:seasons[unknown]]" variable="ignore">
+          <div class="mi-label">Seasons</div> <div class="mi-num">{{!!seasons}}</div>
+        </$list>
+        <$list filter="[all[current]has[episodes]!field:episodes[]!field:episodes[unknown]]" variable="ignore">
+          <div class="mi-label">Episodes</div> <div class="mi-num">{{!!episodes}}</div>
+        </$list>
       </$list>
       <$list filter="[all[current]media-type[Manga]]">
-        <div class="mi-label">Author</div> <div><$text text={{{ [enlist{!!author}search-replace:g[_],[ ]join[, ]] }}}/></div>
-        <div class="mi-label">Volumes</div> <div>{{!!volumes}}</div>
+        <$list filter="[all[current]has[author]!field:author[]!field:author[unknown]!field:author[[[Unknown]]]]" variable="ignore">
+          <div class="mi-label">Author</div> <div><$text text={{{ [enlist{!!author}search-replace:g[_],[ ]join[, ]] }}}/></div>
+        </$list>
+        <$list filter="[all[current]has[volumes]!field:volumes[]!field:volumes[unknown]]" variable="ignore">
+          <div class="mi-label">Volumes</div> <div class="mi-num">{{!!volumes}}</div>
+        </$list>
       </$list>
       <$list filter="[all[current]media-type[Comic]]">
-        <div class="mi-label">Publisher</div> <div><$text text={{{ [enlist{!!publisher}search-replace:g[_],[ ]join[, ]] }}}/></div>
-        <div class="mi-label">Issues</div> <div>{{!!count_of_issues}}</div>
+        <$list filter="[all[current]has[publisher]!field:publisher[]!field:publisher[unknown]]" variable="ignore">
+          <div class="mi-label">Publisher</div> <div><$text text={{{ [enlist{!!publisher}search-replace:g[_],[ ]join[, ]] }}}/></div>
+        </$list>
+        <$list filter="[all[current]has[count_of_issues]!field:count_of_issues[]!field:count_of_issues[unknown]]" variable="ignore">
+          <div class="mi-label">Issues</div> <div class="mi-num">{{!!count_of_issues}}</div>
+        </$list>
       </$list>
       <$list filter="[all[current]media-type[Music]]">
-        <div class="mi-label">Artist</div> <div><$text text={{{ [enlist{!!artist}search-replace:g[_],[ ]join[, ]] }}}/></div>
+        <$list filter="[all[current]has[artist]!field:artist[]!field:artist[unknown]!field:artist[[[Unknown]]]]" variable="ignore">
+          <div class="mi-label">Artist</div> <div><$text text={{{ [enlist{!!artist}search-replace:g[_],[ ]join[, ]] }}}/></div>
+        </$list>
         <$list filter="[all[current]has[releaseType]!field:releaseType[]]" variable="ignoreRelType">
           <div class="mi-label">Type</div> <div>{{!!releaseType}}</div>
         </$list>
-        <div class="mi-label">Tracks</div> <div>{{!!tracks}}</div>
-        <$list filter="[all[current]has[label]!field:label[]]" variable="ignoreLbl">
+        <$list filter="[all[current]has[tracks]!field:tracks[]!field:tracks[unknown]]" variable="ignore">
+          <div class="mi-label">Tracks</div> <div class="mi-num">{{!!tracks}}</div>
+        </$list>
+        <$list filter="[all[current]has[label]!field:label[]!field:label[unknown]]" variable="ignoreLbl">
           <div class="mi-label">Label</div> <div><$text text={{{ [enlist{!!label}search-replace:g[_],[ ]join[, ]] }}}/></div>
         </$list>
       </$list>
@@ -298,6 +335,8 @@ list-before: $:/core/ui/ViewTemplate/body
             <div class="mi-star-picker-row" role="radiogroup" aria-label="Session Rating">
               <$list filter="[range[1,5]]" variable="starVal">
                 <$button
+                  role="radio"
+                  aria-checked={{{ [<currentRating>match<starVal>then[true]else[false]] }}}
                   class="tc-btn-invisible mi-star-picker-btn"
                   tooltip={{{ [[Rate ]addsuffix<starVal>addsuffix[ of 5 stars]] }}}
                   aria-label={{{ [[Rate ]addsuffix<starVal>addsuffix[ of 5 stars]] }}}

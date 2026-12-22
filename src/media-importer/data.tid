@@ -5,75 +5,89 @@ type: application/json
     "Book": {
         "caption": "Add Book",
         "label": "Books",
+        "providerName": "OpenLibrary",
+        "aspect": "poster",
         "icon": "book",
         "placeholder": "Search books by title, author, or ISBN...",
         "loadingText": "Searching OpenLibrary...",
         "resultTag": "SearchResult",
         "imageField": "draft_cover",
-        "subtitle": "By <$text text={{{ [enlist{!!draft_author}search-replace:g[_],[ ]join[, ]] }}}/>"
+        "subtitle": "By <$text text={{{ [enlist{!!draft_author}search-replace:g[_],[ ]join[, ]] }}}/><$list filter=\"[all[current]has[draft_pages]!field:draft_pages[]]\" variable=\"ignore\"> · {{!!draft_pages}} pp</$list><$list filter=\"[all[current]has[draft_isbn]!field:draft_isbn[]]\" variable=\"ignore\"> · ISBN {{!!draft_isbn}}</$list>"
     },
     "Comic": {
         "caption": "Add Comic",
         "label": "Comics",
+        "providerName": "ComicVine",
+        "aspect": "poster",
         "icon": "comic",
         "apiKeyTiddler": "$:/plugins/mblackman/media-importer/configs/comicvine-api-key",
         "placeholder": "Search comic volumes...",
         "loadingText": "Searching ComicVine...",
         "resultTag": "ComicSearchResult",
         "imageField": "draft_image",
-        "subtitle": "{{!!draft_publisher}}"
+        "subtitle": "{{!!draft_publisher}}<$list filter=\"[all[current]has[draft_issues]!field:draft_issues[]]\" variable=\"ignore\"> · {{!!draft_issues}} issues</$list>"
     },
     "Game": {
         "caption": "Add Game",
         "label": "Games",
+        "providerName": "RAWG",
+        "aspect": "wide",
         "icon": "game",
         "apiKeyTiddler": "$:/plugins/mblackman/media-importer/configs/rawg-api-key",
         "placeholder": "Search video games...",
         "loadingText": "Searching RAWG...",
         "resultTag": "GameSearchResult",
         "imageField": "draft_image",
-        "subtitle": "{{!!draft_genres}}"
+        "subtitle": "<$list filter=\"[all[current]has[draft_rating]!field:draft_rating[]!field:draft_rating[0.0]]\" variable=\"ignore\">★ {{!!draft_rating}} · </$list><$list filter=\"[all[current]has[draft_platforms]!field:draft_platforms[]]\" variable=\"ignore\">{{!!draft_platforms}} · </$list>{{!!draft_genres}}"
     },
     "Manga": {
         "caption": "Add Manga",
         "label": "Manga",
+        "providerName": "AniList",
+        "aspect": "poster",
         "icon": "manga",
         "placeholder": "Search manga series...",
         "loadingText": "Searching AniList...",
         "resultTag": "MangaSearchResult",
         "imageField": "draft_image",
-        "subtitle": "{{!!draft_author}}"
+        "subtitle": "By {{!!draft_author}}<$list filter=\"[all[current]has[draft_volumes]!field:draft_volumes[]]\" variable=\"ignore\"> · {{!!draft_volumes}} vols</$list><$list filter=\"[all[current]has[draft_format]!field:draft_format[]]\" variable=\"ignore\"> · {{!!draft_format}}</$list>"
     },
     "Movie": {
         "caption": "Add Movie",
         "label": "Movies",
+        "providerName": "TMDB",
+        "aspect": "poster",
         "icon": "movie",
         "apiKeyTiddler": "$:/plugins/mblackman/media-importer/configs/tmdb-api-key",
         "placeholder": "Search movies...",
         "loadingText": "Searching TMDB...",
         "resultTag": "MovieSearchResult",
         "imageField": "draft_poster",
-        "subtitle": "{{!!draft_overview}}"
+        "subtitle": "<$list filter=\"[all[current]has[draft_rating]!field:draft_rating[]!field:draft_rating[0.0]]\" variable=\"ignore\">★ {{!!draft_rating}} · </$list>{{!!draft_overview}}"
     },
     "Music": {
         "caption": "Add Music",
         "label": "Music",
+        "providerName": "MusicBrainz",
+        "aspect": "square",
         "icon": "music",
         "placeholder": "Search albums, EPs, or artists...",
         "loadingText": "Searching MusicBrainz...",
         "resultTag": "MusicSearchResult",
         "imageField": "draft_cover",
-        "subtitle": "By <$text text={{{ [enlist{!!draft_artist}search-replace:g[_],[ ]join[, ]] }}}/>"
+        "subtitle": "By <$text text={{{ [enlist{!!draft_artist}search-replace:g[_],[ ]join[, ]] }}}/><$list filter=\"[all[current]has[draft_release_type]!field:draft_release_type[]]\" variable=\"ignore\"> · {{!!draft_release_type}}</$list>"
     },
     "TV Show": {
         "caption": "Add TV Show",
         "label": "TV Shows",
+        "providerName": "TMDB",
+        "aspect": "poster",
         "icon": "tv",
         "apiKeyTiddler": "$:/plugins/mblackman/media-importer/configs/tmdb-api-key",
         "placeholder": "Search TV series...",
         "loadingText": "Searching TMDB...",
         "resultTag": "TVShowSearchResult",
         "imageField": "draft_poster",
-        "subtitle": "{{!!draft_overview}}"
+        "subtitle": "<$list filter=\"[all[current]has[draft_rating]!field:draft_rating[]!field:draft_rating[0.0]]\" variable=\"ignore\">★ {{!!draft_rating}} · </$list>{{!!draft_overview}}"
     }
 }

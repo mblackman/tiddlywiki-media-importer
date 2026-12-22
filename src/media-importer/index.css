@@ -393,7 +393,7 @@
 }
 
 .mi-btn:disabled,
-.mi-btn[disabled='yes'] {
+.mi-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
   pointer-events: none;
@@ -473,10 +473,7 @@ input.mi-input,
 textarea.mi-input,
 select.mi-input,
 .mi-input {
-  background-color: var(
-    --suite-surface-input,
-    <<colour tiddler-editor-background>>
-  );
+  background-color: var(--suite-surface-input, var(--suite-surface-subtle));
   color: var(--suite-fg-primary, <<colour foreground>>);
   border: 1px solid var(--suite-border-subtle, <<colour table-border>>);
   width: 100%;
@@ -501,7 +498,7 @@ input.mi-input:focus,
 textarea.mi-input:focus,
 select.mi-input:focus,
 .mi-input:focus {
-  outline: 2px solid transparent;
+  outline: 2px solid var(--suite-accent);
   outline-offset: 2px;
   border-color: var(--suite-accent, <<colour primary>>);
   box-shadow: var(--suite-focus-ring);
@@ -517,10 +514,7 @@ select.mi-input:focus,
 select.mi-input {
   appearance: none;
   -webkit-appearance: none;
-  background-color: var(
-    --suite-surface-input,
-    <<colour tiddler-editor-background>>
-  );
+  background-color: var(--suite-surface-input, var(--suite-surface-subtle));
   background-image:
     linear-gradient(45deg, transparent 50%, var(--suite-fg-muted, #888888) 50%),
     linear-gradient(135deg, var(--suite-fg-muted, #888888) 50%, transparent 50%);
@@ -549,7 +543,7 @@ select.mi-input {
   display: block;
   margin-bottom: 4px;
   font-weight: 600;
-  color: <<colour foreground>>;
+  color: var(--suite-fg-primary);
 }
 
 .mi-sublabel {
@@ -557,7 +551,7 @@ select.mi-input {
   font-size: 0.75em;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: <<colour muted-foreground>>;
+  color: var(--suite-fg-muted);
   margin-bottom: 4px;
   font-weight: 700;
 }
@@ -575,7 +569,7 @@ select.mi-input {
   font-size: 1.05em;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: <<colour muted-foreground>>;
+  color: var(--suite-fg-muted);
   font-weight: 700;
 }
 
@@ -633,7 +627,7 @@ select.mi-input {
   align-items: center;
   gap: 8px;
   font-size: 0.92em;
-  color: <<colour foreground>>;
+  color: var(--suite-fg-primary);
 }
 
 .mi-last-imported-check {
@@ -643,8 +637,8 @@ select.mi-input {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: <<colour primary>>;
-  color: <<colour background>>;
+  background: var(--suite-accent);
+  color: var(--suite-surface-primary);
   font-weight: 700;
   font-size: 0.8em;
   flex-shrink: 0;
@@ -663,15 +657,15 @@ select.mi-input {
   min-width: 34px;
   min-height: 34px;
   border-radius: 6px;
-  color: <<colour muted-foreground>>;
+  color: var(--suite-fg-muted);
   font-size: 1.25em;
   font-weight: 700;
   cursor: pointer;
 }
 
 .mi-banner-dismiss-btn:hover {
-  color: <<colour foreground>>;
-  background: <<colour table-header-background>>;
+  color: var(--suite-fg-primary);
+  background: var(--suite-surface-hover);
 }
 
 /* --- Segmented Media Type Pill Selector --- */
@@ -773,10 +767,22 @@ select.mi-input {
 .mi-search-input-wrap {
   flex: 1 1 260px;
   display: flex;
+  width: 100%;
+  min-width: 0;
+}
+
+.mi-search-input-wrap > .mi-search-input-wrap,
+.mi-search-input-wrap > span {
+  flex: 1 1 auto;
+  display: flex;
+  width: 100%;
+  min-width: 0;
 }
 
 .mi-unified-search-input {
+  flex: 1 1 auto;
   width: 100%;
+  min-width: 0;
   min-height: 40px;
   padding: 8px 12px;
   border-radius: 8px;
@@ -837,7 +843,7 @@ select.mi-input {
 
 .mi-batch-hint {
   font-size: 0.82em;
-  color: <<colour muted-foreground>>;
+  color: var(--suite-fg-muted);
 }
 
 .mi-batch-checkbox {
@@ -882,11 +888,11 @@ select.mi-input {
 }
 
 .mi-search-result-selected {
-  border-color: <<colour primary>>;
+  border-color: var(--suite-accent);
 }
 
 .mi-search-result-imported {
-  border-inline-start: 4px solid <<colour primary>>;
+  border-inline-start: 4px solid var(--suite-accent);
 }
 
 .mi-search-result-card {
@@ -927,7 +933,7 @@ select.mi-input {
   font-weight: 700;
   text-transform: uppercase;
   text-align: center;
-  color: <<colour muted-foreground>>;
+  color: var(--suite-fg-muted);
   padding: 4px;
   box-sizing: border-box;
 }
@@ -961,12 +967,12 @@ select.mi-input {
 
 .mi-search-result-title {
   font-size: 1em;
-  color: <<colour foreground>>;
+  color: var(--suite-fg-primary);
 }
 
 .mi-search-result-year {
   font-size: 0.85em;
-  color: <<colour muted-foreground>>;
+  color: var(--suite-fg-muted);
 }
 
 .mi-imported-pill {
@@ -993,7 +999,7 @@ select.mi-input {
 
 .mi-search-subtitle {
   font-size: 0.86em;
-  color: <<colour muted-foreground>>;
+  color: var(--suite-fg-muted);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -1015,7 +1021,7 @@ select.mi-input {
 .mi-inline-stage-drawer {
   margin-top: 12px;
   padding-top: 12px;
-  border-top: 1px dashed <<colour table-border>>;
+  border-top: 1px dashed var(--suite-border-subtle);
 }
 
 .mi-inline-stage-grid {
@@ -1041,7 +1047,7 @@ select.mi-input {
 .mi-pagination-label {
   font-size: 0.88em;
   font-weight: 600;
-  color: <<colour muted-foreground>>;
+  color: var(--suite-fg-muted);
 }
 
 /* Loading Skeletons */
@@ -1052,14 +1058,14 @@ select.mi-input {
   margin-bottom: 10px;
   font-size: 0.9em;
   font-weight: 600;
-  color: <<colour muted-foreground>>;
+  color: var(--suite-fg-muted);
 }
 
 .mi-spinner {
   width: 14px;
   height: 14px;
-  border: 2px solid <<colour table-border>>;
-  border-top-color: <<colour primary>>;
+  border: 2px solid var(--suite-border-subtle);
+  border-top-color: var(--suite-accent);
   border-radius: 50%;
   display: inline-block;
   animation: mi-spin 0.8s linear infinite;
@@ -1136,12 +1142,12 @@ select.mi-input {
 .mi-manual-title {
   margin: 0 0 4px 0;
   font-size: 1.15em;
-  color: <<colour foreground>>;
+  color: var(--suite-fg-primary);
 }
 
 .mi-manual-subtitle {
   font-size: 0.86em;
-  color: <<colour muted-foreground>>;
+  color: var(--suite-fg-muted);
 }
 
 .mi-cover-dropzone-wrapper {
@@ -1159,12 +1165,19 @@ select.mi-input {
 }
 
 .mi-dropzone:hover,
-.mi-dropzone:focus,
 .mi-dropzone-active {
-  border-color: var(--suite-accent, <<colour primary>>);
+  border-color: var(--suite-accent);
   border-style: solid;
-  background: var(--suite-surface-dropzone, <<colour table-header-background>>);
-  outline: none;
+  background: var(--suite-surface-dropzone);
+}
+
+.mi-dropzone:focus-visible {
+  border-color: var(--suite-accent);
+  border-style: solid;
+  background: var(--suite-surface-dropzone);
+  outline: 2px solid var(--suite-accent);
+  outline-offset: 2px;
+  box-shadow: var(--suite-focus-ring);
 }
 
 .mi-dropzone-inner {
@@ -1179,8 +1192,8 @@ select.mi-input {
   aspect-ratio: 2 / 3;
   border-radius: 6px;
   overflow: hidden;
-  border: 1px solid <<colour table-border>>;
-  background: <<colour tiddler-background>>;
+  border: 1px solid var(--suite-border-subtle);
+  background: var(--suite-surface-primary);
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -1199,7 +1212,7 @@ select.mi-input {
   font-weight: 700;
   text-transform: uppercase;
   text-align: center;
-  color: <<colour muted-foreground>>;
+  color: var(--suite-fg-muted);
   padding: 6px;
 }
 
@@ -1221,7 +1234,7 @@ select.mi-input {
 .mi-dropzone-title {
   font-weight: 600;
   font-size: 0.92em;
-  color: <<colour foreground>>;
+  color: var(--suite-fg-primary);
 }
 
 .mi-dropzone-btn-row {
@@ -1250,10 +1263,7 @@ select.mi-input {
 .mi-storage-badge-embedded {
   border: 1px solid var(--suite-status-warning-border, #f59e0b);
   color: var(--suite-status-warning-fg, #d97706);
-  background: var(
-    --suite-status-warning-bg,
-    <<colour tiddler-editor-background>>
-  );
+  background: var(--suite-status-warning-bg, var(--suite-surface-subtle));
 }
 
 .mi-manual-grid {
@@ -1265,7 +1275,7 @@ select.mi-input {
 .mi-manual-footer {
   margin-top: 16px;
   padding-top: 12px;
-  border-top: 1px solid <<colour table-border>>;
+  border-top: 1px solid var(--suite-border-subtle);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1278,7 +1288,7 @@ select.mi-input {
   align-items: center;
   gap: 8px;
   font-size: 0.88em;
-  color: <<colour muted-foreground>>;
+  color: var(--suite-fg-muted);
   cursor: pointer;
 }
 
@@ -1407,10 +1417,7 @@ select.mi-input {
 }
 
 .tc-drop-down .mi-picker-option.mi-dropdown-item-active {
-  background-color: var(
-    --suite-surface-selected,
-    <<colour table-header-background>>
-  );
+  background-color: var(--suite-surface-selected, var(--suite-surface-hover));
   color: var(--suite-fg-primary, <<colour foreground>>);
   box-shadow: inset 3px 0 0 var(--suite-accent, <<colour primary>>);
   font-weight: 600;
@@ -1476,10 +1483,7 @@ select.mi-input {
 }
 
 .mi-summary-item:hover {
-  background-color: var(
-    --suite-surface-hover,
-    <<colour table-header-background>>
-  );
+  background-color: var(--suite-surface-hover, var(--suite-surface-hover));
 }
 
 .mi-summary-link {
@@ -1490,10 +1494,7 @@ select.mi-input {
 }
 
 .mi-summary-badge {
-  background-color: var(
-    --suite-surface-subtle,
-    <<colour tiddler-editor-background>>
-  );
+  background-color: var(--suite-surface-subtle, var(--suite-surface-subtle));
   color: var(--suite-fg-primary, <<colour foreground>>);
   border: 1px solid var(--suite-border-subtle, <<colour table-border>>);
   border-radius: var(--suite-radius-pill, 999px);
@@ -1514,7 +1515,7 @@ select.mi-input {
   gap: 10px;
   margin-bottom: 14px;
   padding-bottom: 10px;
-  border-bottom: 1px solid <<colour table-border>>;
+  border-bottom: 1px solid var(--suite-border-subtle);
 }
 
 .mi-meta {
@@ -1523,16 +1524,16 @@ select.mi-input {
   flex-wrap: wrap;
   gap: 6px;
   font-size: 0.95em;
-  color: <<colour muted-foreground>>;
+  color: var(--suite-fg-muted);
 }
 
 .mi-meta-item {
-  color: <<colour foreground>>;
+  color: var(--suite-fg-primary);
   font-weight: 500;
 }
 
 .mi-meta-sep {
-  color: <<colour muted-foreground>>;
+  color: var(--suite-fg-muted);
   opacity: 0.6;
 }
 
@@ -1650,8 +1651,8 @@ select.mi-input {
 }
 
 .mi-badge {
-  background: <<colour primary>>;
-  color: <<colour background>>;
+  background: var(--suite-accent);
+  color: var(--suite-surface-primary);
   padding: 2px 8px;
   border-radius: 10px;
   font-size: 0.78em;
@@ -1744,7 +1745,7 @@ select.mi-input {
   margin-left: 6px;
   font-size: 0.8em;
   font-weight: 600;
-  color: <<colour muted-foreground>>;
+  color: var(--suite-fg-muted);
   min-width: 48px;
 }
 
@@ -1756,7 +1757,7 @@ select.mi-input {
 /* --- History List --- */
 .mi-history-section {
   margin-top: 16px;
-  border-top: 1px solid <<colour table-border>>;
+  border-top: 1px solid var(--suite-border-subtle);
   padding-top: 12px;
 }
 
@@ -1765,17 +1766,17 @@ select.mi-input {
   font-size: 0.85em;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: <<colour muted-foreground>>;
+  color: var(--suite-fg-muted);
 }
 
 .mi-history-empty {
   font-style: italic;
-  color: <<colour muted-foreground>>;
+  color: var(--suite-fg-muted);
   font-size: 0.9em;
 }
 
 .mi-history-entry {
-  border-bottom: 1px dashed <<colour table-border>>;
+  border-bottom: 1px dashed var(--suite-border-subtle);
   padding: 6px 0;
 }
 
@@ -1825,10 +1826,7 @@ select.mi-input {
 
 .mi-delete-btn:hover {
   color: var(--suite-status-danger-fg, #ef4444);
-  background: var(
-    --suite-status-danger-bg,
-    <<colour tiddler-editor-background>>
-  );
+  background: var(--suite-status-danger-bg, var(--suite-surface-subtle));
 }
 
 /* --- Log & History Helpers --- */
@@ -1862,7 +1860,7 @@ select.mi-input.mi-input-sm {
   font-size: 0.78em;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: <<colour muted-foreground>>;
+  color: var(--suite-fg-muted);
 }
 
 .mi-log-section {
@@ -1878,7 +1876,7 @@ select.mi-input.mi-input-sm {
 .mi-history-comment-text {
   margin-top: 4px;
   font-size: 0.88em;
-  color: <<colour foreground>>;
+  color: var(--suite-fg-primary);
   white-space: pre-wrap;
 }
 
@@ -1936,7 +1934,7 @@ select.mi-input.mi-input-sm {
 }
 
 .mi-fav-filter-active {
-  border-color: <<colour primary>>;
+  border-color: var(--suite-accent);
 }
 
 .mi-refresh-btn {
@@ -1976,7 +1974,7 @@ select.mi-input.mi-input-sm {
 
 .mi-library-card:hover {
   transform: translateY(-2px);
-  border-color: <<colour primary>>;
+  border-color: var(--suite-accent);
 }
 
 .mi-library-card-image-container {
@@ -2029,7 +2027,7 @@ select.mi-input.mi-input-sm {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: <<colour muted-foreground>>;
+  color: var(--suite-fg-muted);
   font-size: 0.78em;
   text-transform: uppercase;
   font-weight: bold;
@@ -2047,7 +2045,7 @@ select.mi-input.mi-input-sm {
   line-height: 1.3;
   margin-bottom: 6px;
   font-size: 0.92em;
-  color: <<colour foreground>>;
+  color: var(--suite-fg-primary);
 }
 
 .mi-library-card-rating {
@@ -2096,7 +2094,7 @@ select.mi-input.mi-input-sm {
 }
 
 .mi-external-link {
-  color: <<colour primary>>;
+  color: var(--suite-accent);
   text-decoration: none;
   font-size: 0.92em;
   font-weight: 600;
@@ -2191,7 +2189,7 @@ select.mi-input.mi-input-sm {
     width: 100%;
     justify-content: flex-end;
     padding-top: 6px;
-    border-top: 1px solid <<colour table-border>>;
+    border-top: 1px solid var(--suite-border-subtle);
   }
 
   .mi-mobile-filter-toggle {
@@ -2472,18 +2470,18 @@ select.mi-input.mi-backlog-select {
     border-color 0.14s ease;
 }
 
-.mi-backlog-row:hover .mi-backlog-step-btn:not([disabled='yes']),
+.mi-backlog-row:hover .mi-backlog-step-btn:not(:disabled),
 .mi-backlog-step-btn:focus-visible {
   opacity: 1;
 }
 
-.mi-backlog-step-btn:hover:not([disabled='yes']) {
+.mi-backlog-step-btn:hover:not(:disabled) {
   background: var(--suite-surface-hover, <<colour table-header-background>>);
   border-color: var(--suite-border-subtle, <<colour table-border>>);
   color: var(--suite-accent, <<colour primary>>);
 }
 
-.mi-backlog-step-btn[disabled='yes'] {
+.mi-backlog-step-btn:disabled {
   opacity: 0.2;
   cursor: not-allowed;
   pointer-events: none;
@@ -2725,7 +2723,7 @@ select.mi-input.mi-backlog-select {
   font-size: 0.84rem;
 }
 
-.mi-backlog-top-jump-btn {
+.mi-backlog-top-btn {
   min-height: 36px;
   min-width: 36px;
   padding-inline: 10px;
@@ -2802,5 +2800,446 @@ select.mi-input.mi-backlog-select {
     opacity: 1;
     width: 36px;
     height: 26px;
+  }
+}
+
+/* ==========================================================================
+   PHASE A: MASTER.md TIER 3 TOKENS, WCAG 1.4.11 CONTROLS & P4 INLINE HUB
+   ========================================================================== */
+
+.mi-page-shell {
+  --mi-aspect-poster: 2 / 3;
+  --mi-aspect-square: 1 / 1;
+  --mi-aspect-wide: 16 / 10;
+
+  --mi-status-backlog-fg: var(--suite-status-info-fg);
+  --mi-status-backlog-bg: var(--suite-status-info-bg);
+  --mi-status-active-fg: var(--suite-status-warning-fg);
+  --mi-status-active-bg: var(--suite-status-warning-bg);
+  --mi-status-completed-fg: var(--suite-status-success-fg);
+  --mi-status-completed-bg: var(--suite-status-success-bg);
+  --mi-status-dropped-fg: var(--suite-status-danger-fg);
+  --mi-status-dropped-bg: var(--suite-status-danger-bg);
+}
+
+/* WCAG 1.4.11 (>= 3:1) interactive control boundaries */
+.mi-btn,
+.tc-tiddler-frame input.mi-input,
+.tc-tiddler-frame textarea.mi-input,
+.tc-tiddler-frame select.mi-input,
+input.mi-input,
+textarea.mi-input,
+select.mi-input,
+.mi-batch-checkbox,
+.mi-star-picker-row,
+.mi-genre-pill,
+.mi-segmented-bar {
+  border-color: var(--suite-border-control);
+}
+
+.mi-btn-primary {
+  border-color: var(--suite-accent);
+}
+
+/* Unified :focus-visible ring (Forced Colors & MASTER.md Tier 1 Rule 4 compliant) */
+:is(
+  .mi-btn,
+  .mi-input,
+  .mi-segmented-pill,
+  .mi-batch-checkbox,
+  .mi-genre-pill,
+  .mi-star-picker-btn,
+  .mi-backlog-step-btn,
+  .mi-batch-toggle-link,
+  .mi-banner-dismiss-btn,
+  .mi-fav-star-btn,
+  .mi-delete-btn
+):focus-visible {
+  outline: 2px solid var(--suite-accent);
+  outline-offset: 2px;
+  box-shadow: var(--suite-focus-ring);
+}
+
+/* Hover guards for disabled controls */
+.mi-btn:disabled,
+.mi-btn[aria-disabled='true'] {
+  opacity: 0.55;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* Typography utilities */
+.mi-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.mi-app-heading,
+.mi-search-result-title,
+.mi-section-heading,
+.mi-library-card-title {
+  text-wrap: balance;
+}
+
+.mi-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* P4 Collapsed 1-Line Defaults Summary Pill */
+.mi-defaults-summary-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--suite-space-2);
+  padding: var(--suite-space-2) var(--suite-space-3);
+  margin-block: var(--suite-space-2) var(--suite-space-3);
+  background: var(--suite-surface-subtle);
+  border: 1px solid var(--suite-border-subtle);
+  border-radius: var(--suite-radius-md);
+}
+
+.mi-defaults-summary-text {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: var(--suite-text-xs);
+  color: var(--suite-fg-secondary);
+}
+
+.mi-defaults-chip {
+  font-weight: 600;
+  color: var(--suite-fg-primary);
+}
+
+.mi-defaults-chip-active {
+  color: var(--suite-accent);
+}
+
+/* Inline API Key Setup Row inside Missing-Key / Unauthorized Callouts */
+.mi-inline-key-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--suite-space-2);
+  margin-block: var(--suite-space-3) var(--suite-space-2);
+}
+
+.mi-inline-key-row .mi-input {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+/* Isolated Stage Editor preview & footer */
+.mi-stage-preview-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-block-end: var(--suite-space-2);
+  font-size: var(--suite-text-xs);
+}
+
+.mi-stage-preview-title {
+  font-family: var(--suite-font-mono);
+  font-size: var(--suite-text-xs);
+  color: var(--suite-fg-primary);
+  background: var(--suite-surface-primary);
+  padding: 2px 6px;
+  border-radius: var(--suite-radius-xs);
+  border: 1px solid var(--suite-border-subtle);
+}
+
+.mi-stage-footer-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-block-start: var(--suite-space-3);
+}
+
+/* Sequential Batch Progress Bar & Checkbox Spacer */
+.mi-batch-progress-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--suite-space-2);
+  padding: var(--suite-space-2) var(--suite-space-3);
+  margin-block-end: var(--suite-space-3);
+  background: var(--suite-accent-bg);
+  border: 1px solid var(--suite-accent-border);
+  border-radius: var(--suite-radius-md);
+  color: var(--suite-fg-primary);
+  font-size: var(--suite-text-sm);
+  font-weight: 500;
+}
+
+.mi-batch-checkbox-spacer {
+  width: 24px;
+  flex-shrink: 0;
+}
+
+/* Results container & status banner */
+.mi-results-container {
+  min-height: 120px;
+}
+
+.mi-status-banner-title {
+  font-weight: 600;
+  font-style: normal;
+  margin-block-end: 6px;
+  color: var(--suite-fg-primary);
+}
+
+.mi-status-banner-sub {
+  margin-block-end: 12px;
+  font-style: normal;
+  font-size: var(--suite-text-sm);
+  color: var(--suite-fg-secondary);
+}
+
+/* Media-Aware Aspect Ratios (Search, Library, Recent, ViewTemplate) */
+.mi-search-result-thumb[data-aspect='square'],
+.mi-skeleton-thumb[data-aspect='square'] {
+  aspect-ratio: var(--mi-aspect-square);
+  width: 64px;
+}
+
+.mi-search-result-thumb[data-aspect='wide'],
+.mi-skeleton-thumb[data-aspect='wide'] {
+  aspect-ratio: var(--mi-aspect-wide);
+  width: 84px;
+}
+
+.mi-search-result-placeholder-fallback {
+  display: none;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+}
+
+.mi-library-card-image-container[data-media-type='Music'],
+.mi-recent-card[data-media-type='Music'] {
+  aspect-ratio: var(--mi-aspect-square);
+}
+
+.mi-library-card-image-container[data-media-type='Game'] {
+  aspect-ratio: var(--mi-aspect-wide);
+}
+
+.mi-cover-image[data-media-type='Music'] img {
+  aspect-ratio: var(--mi-aspect-square);
+  object-fit: cover;
+}
+
+/* Cover Dropzone opt-in optimization warning */
+.mi-dropzone-size-warning {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--suite-space-2);
+  padding: var(--suite-space-2) var(--suite-space-3);
+  border-radius: var(--suite-radius-sm);
+  background: var(--suite-status-warning-bg);
+  border: 1px solid var(--suite-status-warning-border);
+  color: var(--suite-status-warning-fg);
+  font-size: var(--suite-text-xs);
+}
+
+/* Manual Mode Helpers */
+.mi-manual-error {
+  margin-block-end: var(--suite-space-3);
+  padding: var(--suite-space-2) var(--suite-space-3);
+  border-radius: var(--suite-radius-sm);
+  font-size: var(--suite-text-sm);
+}
+
+.mi-manual-plot-field {
+  margin-block-start: var(--suite-space-3);
+}
+
+.mi-recent-header {
+  margin-block-end: 14px;
+}
+
+.mi-empty-state-full {
+  grid-column: 1 / -1;
+}
+
+/* Config Page Card */
+.mi-config-card {
+  padding: var(--suite-card-padding-lg);
+}
+
+.mi-config-intro {
+  margin: 0 0 var(--suite-space-4) 0;
+  color: var(--suite-fg-secondary);
+  font-size: var(--suite-text-sm);
+  line-height: 1.5;
+}
+
+.mi-config-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--suite-space-4);
+}
+
+.mi-config-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--suite-space-2);
+  padding-block-end: var(--suite-space-4);
+  border-block-end: 1px solid var(--suite-border-hairline);
+}
+
+.mi-config-item:last-child {
+  padding-block-end: 0;
+  border-block-end: none;
+}
+
+.mi-config-item-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--suite-space-2);
+}
+
+.mi-config-badge {
+  font-size: var(--suite-text-xs);
+  color: var(--suite-fg-muted);
+  background: var(--suite-surface-subtle);
+  padding: 2px 8px;
+  border-radius: var(--suite-radius-pill);
+  border: 1px solid var(--suite-border-subtle);
+}
+
+.mi-config-input-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--suite-space-2);
+}
+
+.mi-config-input-row .mi-input {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+/* Semantic Status Text & Backlog Rank Pills (previously undefined classes) */
+.mi-status-backlog {
+  color: var(--mi-status-backlog-fg);
+}
+
+.mi-status-active {
+  color: var(--mi-status-active-fg);
+}
+
+.mi-status-completed {
+  color: var(--mi-status-completed-fg);
+}
+
+.mi-status-dropped {
+  color: var(--mi-status-dropped-fg);
+}
+
+.mi-backlog-rank-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--suite-radius-pill);
+  font-size: var(--suite-text-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: var(--suite-surface-subtle);
+  color: var(--suite-fg-secondary);
+  border: 1px solid var(--suite-border-subtle);
+}
+
+.mi-backlog-rank-pill-active {
+  background: var(--suite-accent-bg);
+  color: var(--suite-accent);
+  border-color: var(--suite-accent-border);
+}
+
+/* Container Queries for narrow story rivers, split panes, and sidebars */
+@container mi-view (inline-size <= 640px) {
+  .mi-app-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .mi-unified-search-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .mi-search-actions-wrap {
+    display: flex;
+    gap: var(--suite-space-2);
+  }
+
+  .mi-search-actions-wrap .mi-btn {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .mi-search-result-card {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .mi-search-result-actions {
+    width: 100%;
+    justify-content: flex-end;
+    margin-block-start: var(--suite-space-2);
+  }
+
+  .mi-inline-stage-grid,
+  .mi-manual-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .mi-defaults-summary-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+/* Mobile & Coarse Pointer: iOS 16px zoom guard + >= 44px touch targets */
+@media (max-width: 640px), (pointer: coarse) {
+  .tc-tiddler-frame input.mi-input,
+  .tc-tiddler-frame textarea.mi-input,
+  .tc-tiddler-frame select.mi-input,
+  input.mi-input,
+  textarea.mi-input,
+  select.mi-input {
+    font-size: max(1rem, var(--suite-text-sm));
+    min-height: 44px;
+  }
+
+  .mi-batch-checkbox {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .mi-backlog-step-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .mi-batch-toggle-link,
+  .mi-backlog-meta-action {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    padding-inline: var(--suite-space-2);
   }
 }

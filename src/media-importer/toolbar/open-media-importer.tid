@@ -1,0 +1,15 @@
+title: $:/plugins/mblackman/media-importer/ui/toolbar-media-importer
+tags: $:/tags/PageControls
+caption: Media Importer
+description: Opens the media importer workspace
+
+\whitespace trim
+<$button class=<<tv-config-toolbar-class>> tooltip="Open Media Importer" aria-label="Media Importer">
+    <$action-navigate $to="$:/plugins/mblackman/media-importer/ui"/>
+    {{$:/plugins/mblackman/media-importer/images/media-importer-icon}}
+    <$list filter="[<tv-config-toolbar-text>match[yes]]">
+    <span class="tc-btn-text">
+      <$text text="Media Importer"/>
+    </span>
+  </$list>
+</$button>
